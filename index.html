@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crônicas dos Marcados — Wiki & Diário de Campanha • D&D 5.5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ["class"],
+      theme: {
+        extend: {
+          fontFamily: {
+            cinzel: ['Cinzel', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      background-color: #0B121C;
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .bnet-panel {
+      background-color: rgba(21, 23, 30, 0.92);
+      border: 1px solid rgba(199, 156, 110, 0.35);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(248, 183, 0, 0.08);
+      backdrop-filter: blur(10px);
+    }
+    .bnet-panel-hover:hover {
+      border-color: rgba(248, 183, 0, 0.7);
+      box-shadow: 0 10px 35px rgba(248, 183, 0, 0.12), inset 0 1px 0 rgba(248, 183, 0, 0.2);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0B121C; }
+    ::-webkit-scrollbar-thumb {
+      background: #252936;
+      border-radius: 9999px;
+      border: 1px solid rgba(199, 156, 110, 0.35);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: #C79C6E; }
+  </style>
+</head>
+<body class="bg-[#0B121C] text-[#E2E8F0]">
+  <div id="root"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9HTTg2sPRMsAhtkgvWwbG1k5hmNNWwSU",
+      authDomain: "rpg-a872f.firebaseapp.com",
+      projectId: "rpg-a872f",
+      storageBucket: "rpg-a872f.firebasestorage.app",
+      messagingSenderId: "1043306531543",
+      appId: "1:1043306531543:web:fbc6db10c282de3aef7e92",
+      measurementId: "G-9EVJTQJQ4X"
+    };
+
+    const MASTER_EMAIL = "mikaelbalack123@gmail.com";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const dbFirestore = getFirestore(app);
+    const CAMPAIGN_DOC_REF = doc(dbFirestore, "campaigns_portal", "cronicas_marcados");
+
+    const { useState, useEffect, useMemo } = React;
+
+    // Ícones SVG leves
+    const Icon = ({ path, className = "w-4 h-4" }) =>
+      React.createElement(
+        "svg",
+        {
+          xmlns: "http://www.w3.org/2000/svg",
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 2,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          className
+        },
+        ...(Array.isArray(path) ? path : [path]).map((d, i) =>
+          React.createElement("path", { key: i, d })
+        )
+      );
+
+    const Icons = {
+      Crown: (p) => Icon({ ...p, path: ["M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z", "M5 21h14"] }),
+      BookOpen: (p) => Icon({ ...p, path: ["M12 7v14", "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"] }),
+      Compass: (p) => Icon({ ...p, path: ["m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"] }),
+      ScrollText: (p) => Icon({ ...p, path: ["M15 12h-5", "M15 8h-5", "M19 17V5a2 2 0 0 0-2-2H4", "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"] }),
+      Shield: (p) => Icon({ ...p, path: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" }),
+      Skull: (p) => Icon({ ...p, path: ["m12.5 17-.5-1-.5 1h1z", "M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"] }),
+      MapPin: (p) => Icon({ ...p, path: ["M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0", "M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"] }),
+      Flag: (p) => Icon({ ...p, path: ["M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z", "M4 22v-7"] }),
+      Search: (p) => Icon({ ...p, path: ["m21 21-4.34-4.34", "M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"] }),
+      Menu: (p) => Icon({ ...p, path: ["M4 12h16", "M4 18h16", "M4 6h16"] }),
+      X: (p) => Icon({ ...p, path: ["M18 6 6 18", "m6 6 12 12"] }),
+      ChevronDown: (p) => Icon({ ...p, path: "m6 9 6 6 6-6" }),
+      ChevronRight: (p) => Icon({ ...p, path: "m9 18 6-6-6-6" }),
+      FolderOpen: (p) => Icon({ ...p, path: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" }),
+      Calendar: (p) => Icon({ ...p, path: ["M8 2v4", "M16 2v4", "M3 10h18", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"] }),
+      LogIn: (p) => Icon({ ...p, path: ["m10 17 5-5-5-5", "M15 12H3", "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"] }),
+      LogOut: (p) => Icon({ ...p, path: ["m16 17 5-5-5-5", "M21 12H9", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"] }),
+      PenLine: (p) => Icon({ ...p, path: ["M12 20h9", "M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"] }),
+      Save: (p) => Icon({ ...p, path: ["M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", "M7 3v4a1 1 0 0 0 1 1h7"] }),
+      Plus: (p) => Icon({ ...p, path: ["M5 12h14", "M12 5v14"] }),
+      Trash2: (p) => Icon({ ...p, path: ["M3 6h18", "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"] }),
+      Check: (p) => Icon({ ...p, path: "M20 6 9 17l-5-5" }),
+      Swords: (p) => Icon({ ...p, path: ["M14.5 17.5 3 6V3h3l11.5 11.5", "M13 19l6-6", "M16 16l4 4", "M19 21l2-2"] }),
+      Sparkles: (p) => Icon({ ...p, path: ["M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"] }),
+      Flame: (p) => Icon({ ...p, path: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" }),
+      ArrowLeft: (p) => Icon({ ...p, path: ["m12 19-7-7 7-7", "M19 12H5"] }),
+      ArrowRight: (p) => Icon({ ...p, path: ["M5 12h14", "m12 5 7 7-7 7"] }),
+      Backpack: (p) => Icon({ ...p, path: ["M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M8 10h8", "M8 18h8"] }),
+      Target: (p) => Icon({ ...p, path: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"] }),
+      Users: (p) => Icon({ ...p, path: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M22 21v-2a4 4 0 0 0-3-3.87"] }),
+      Download: (p) => Icon({ ...p, path: ["M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5"] }),
+      Upload: (p) => Icon({ ...p, path: ["M12 3v12", "m17 8-5-5-5 5", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"] }),
+      CloudCheck: (p) => Icon({ ...p, path: ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", "m9 15 2 2 4-4"] })
+    };
+
+    const INITIAL_CAMPAIGN_DATA = {
+      campaigns: [
+        {
+          id: "camp-marcados",
+          name: "Crônicas dos Marcados",
+          system: "D&D 5.5 (2024)",
+          world: "Étora",
+          subtitle: "Registros Oficiais da Mesa • Arco de Abismal & Tarvares",
+          bannerSummary: "Da explosão cataclísmica na Catedral das Esmolas à invasão noturna do Palácio de Tarvares. O registro completo das batalhas, pactos ocultos e o confronto iminente diante do portal de Abismal.",
+          currentLevel: 11,
+          currentLocation: "Palácio do Senador (Tarvares)"
+        }
+      ],
+      panorama: [
+        {
+          id: "pan-1",
+          title: "Guerra Total & Guerra Civil",
+          accent: "crimson",
+          content: "Após o fracasso da paz em Primo Victória, o conflito total eclodiu novamente entre o Império Soberano e as Forças Renegadas. Paralelamente, os Punhos de Ferro entraram em guerra civil interna entre orcs, goblins e hobgoblins após o fracasso em Costa Rubra."
+        },
+        {
+          id: "pan-2",
+          title: "O Portal de Abismal",
+          accent: "profane",
+          content: "Com Bafomé soterrado, Moloque cercando a Ordem do Rosário e Baal atuando pelo Império Negro, o próprio Abismal — Senhor do Abismo barrado no início pelo sacrifício da paladina Regina — surgiu diante de um portal de 10 metros no palácio de Tarvares."
+        },
+        {
+          id: "pan-3",
+          title: "Rebelião em Tarvares",
+          accent: "arcane",
+          content: "O Senador Zanin isolou Tarvares com runas antiteleporte e confiscou todos os itens mágicos para impedir reforços à Ordem do Rosário. Aliados aos rebeldes de Dona Télia e aos Irmãos Pedra Dura, os Marcados invadiram o palácio."
+        }
+      ],
+      sessions: [
+        {
+          id: "s1",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato I: O Véu Profano",
+          sessionNumber: 1,
+          numberLabel: "Sessão 01",
+          date: "28/07/2026",
+          dateBadge: "Reg. 28/07 • Sessão de Infiltração",
+          title: "A Batalha na Catedral das Esmolas",
+          arc: "Arco I — O Véu Profano & O Espelho-Portal",
+          accent: "profane",
+          summary: "Infiltração furtiva no segundo andar da Catedral das Esmolas, execução do Sábio Elfo e a emboscada relâmpago que obliterou o Tiefling antes da explosão cataclísmica.",
+          highlights: [
+            "Infiltração furtiva pelo segundo andar da catedral de arquitetura esverdeada, avistando o gigantesco espelho-portal no salão principal.",
+            "Avistamento de Baal (demônio de três pares de olhos) comunicando-se pelo espelho ao lado do Tiefling, enquanto o Sábio Elfo permanecia desacordado e preso a uma cadeira com uma coroa ligada a cabos verdes.",
+            "Execução limpa e silenciosa: Laminus dispara duas flechas simultâneas e abate o Sábio Elfo antes que os inimigos notem a presença do grupo.",
+            "Emboscada avassaladora: Lanara invoca sua Arma Sagrada e abre o combate; Laminus engata múltiplos críticos consecutivos com Maestria Ágil, acumulando mais de 145 de dano em um único turno.",
+            "Frost Max transforma Frost Millan em um Tiranossauro Rex via Metamorfose, mas o massacre de Laminus é tão rápido que o dinossauro nem chega a agir. Laminus finaliza o Tiefling com um golpe brutal em 'X' envolto em tentáculos verdes.",
+            "Reviravolta final: A energia azul da fenda do Tiefling salta violentamente para a mão esquerda de Laminus, provocando uma explosão que destrói a catedral. O grupo desperta numa carroça guiada por Amélia."
+          ],
+          combats: [
+            "Tiefling Invocador (Obliterado em 1 turno — +145 de dano causado por Laminus)",
+            "Baal (Retirou-se através do espelho-portal ao perceber a emboscada)"
+          ],
+          lootAndEffects: [
+            "Fenda Arcana Azul gravada na palma da mão esquerda de Laminus (somando-se ao estigma da foice no braço direito).",
+            "Cristais de almas avistados empilhados no salão da catedral."
+          ],
+          hook: "O grupo recobra a consciência na carroça conduzida por Amélia, primeira seguidora do Ceifador, rumo a um santuário oculto."
+        },
+        {
+          id: "s2",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato I: O Véu Profano",
+          sessionNumber: 2,
+          numberLabel: "Sessão 02",
+          date: "11/08/2026",
+          dateBadge: "Travessia das Montanhas",
+          title: "O Templo do Ceifador e a Entrada das Ruínas Enânicas",
+          arc: "Arco II — Revelações e Pactos",
+          accent: "arcane",
+          summary: "Despertar na carroça nas montanhas, revelações no santuário do Ceifador sobre Baal e Moloque, e a entrega do misterioso anel preto fumegante a Frost Millan.",
+          highlights: [
+            "Laminus desperta na carroça aberta ao lado de Lanara, Frost Max, Frost Millan e Abadias, descobrindo que a explosão não decepou seu braço, mas deixou uma tatuagem/fenda azul pulsante.",
+            "Amélia conduz o grupo por bosques montanhosos fora das estradas principais até o templo oculto do Ceifador.",
+            "O servo do Ceifador revela a dimensão da ameaça: apenas Bacunauwaa caiu até agora; Bafomé, Moloque e Baal seguem ativos. Baal é o maior general de Abismal e foi trazido com magias antigas ligadas ao Império Negro.",
+            "Revelado que Moloque lidera uma ofensiva ao norte de Tarvares contra a Ordem do Rosário (Fortaleza dos Exorcistas), local onde o livro resgatado da biblioteca por Frost Max poderá ser decifrado.",
+            "Amélia parte para Sulamar para vigiar o anão bruxo solitário, mas antes de o grupo entrar nas ruínas subterrâneas, entrega um anel preto metálico que exala fumaça a Frost Millan sob ordens do Ceifador."
+          ],
+          combats: [
+            "Sessão focada em exploração, roleplay e revelações estratégicas (sem combate direto)."
+          ],
+          lootAndEffects: [
+            "Anel Preto Metálico Fumegante entregue a Frost Millan (canal de comunicação direta com o Ceifador).",
+            "Poção de cura menor entregue por Laminus a Frost Max.",
+            "Livro recuperado da biblioteca em chamas validado como peça-chave para a Ordem do Rosário."
+          ],
+          hook: "Os heróis adentram a caverna que leva às antigas ruínas subterrâneas dos anões em busca de passagem para Tarvares e itens mágicos."
+        },
+        {
+          id: "s3",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato II: Profundezas de Motrire",
+          sessionNumber: 3,
+          numberLabel: "Sessão 03",
+          date: "25/08/2026",
+          dateBadge: "Subterrâneo Enânico",
+          title: "As Profundezas das Ruínas e o Golem da Legião",
+          arc: "Arco II — O Teste do Antigo Rei Anão",
+          accent: "gold",
+          summary: "Descanso seguro nas profundezas, abertura das portas duplas enânicas e batalha épica contra um Golem de Ferro de chamas verdes e armaduras animadas.",
+          highlights: [
+            "Após derrotarem golens menores em alas separadas na incursão anterior, o grupo realiza um descanso longo arriscado dentro da masmorra — um providencial 3 no D20 garante 8 horas sem emboscadas.",
+            "Laminus e Frost Millan trabalham juntos com ferramentas e perícia para destrancar a imensa porta dupla de pedra enânica (3m de largura por 6m de altura).",
+            "Combate brutal na sala do trono: um Golem de Ferro gigantesco emanando chamas verdes escoltado por armaduras animadas.",
+            "Tática brilhante: Frost Max conjura Invisibilidade Maior em Laminus e transforma o chão em um campo escorregadio com Graxa (usando Metamagia para poupar os aliados), derrubando os inimigos repetidamente.",
+            "Lanara é derrubada por uma rajada de fogo do Golem, mas Frost Max usa Passo Nebuloso e a Técnica Primordial de Belforte para reerguê-la com 45 de cura. Em seguida, Lanara desfere um golpe crítico com Punição Divina, obliterando o último construto em um clarão de luz.",
+            "O espírito de um antigo Rei Anão (Motrire) surge no trono parabenizando o grupo pelo teste. Imediatamente, Bafomé aparece, levanta sua foice e transmuta todas as paredes, trancando os heróis na sala."
+          ],
+          combats: [
+            "Golem de Ferro Colossal de Chamas Verdes (Derrotado por Laminus e o grupo)",
+            "4 Armaduras Vivas Animadas (Neutralizadas pelo controle de área de Graxa e obliteradas por Lanara)"
+          ],
+          lootAndEffects: [
+            "Acesso ao tesouro real enânico e à Coroa do Antigo Rei Anão Motrire.",
+            "Cerco imediato imposto pelo General Demoníaco Bafomé."
+          ],
+          hook: "Com todas as saídas seladas pela magia de Bafomé, o grupo precisa sobreviver ao labirinto ilusório do general de Abismal."
+        },
+        {
+          id: "s4",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato II: Profundezas de Motrire",
+          sessionNumber: 4,
+          numberLabel: "Sessão 04",
+          date: "03/11/2026",
+          dateBadge: "Marco Nível 11 • Registro Pré-Pausa (10/11 → 17/11)",
+          title: "A Fuga de Bafomé, a Coroa Amaldiçoada e Pedra Funda",
+          arc: "Arco III — A Coroa da Ganância & O Mapa do Templo Negro",
+          accent: "crimson",
+          summary: "Perseguição desesperada contra Bafomé, resgate heroico montado de Lanara, o poder da coroa enânica e o encontro secreto na taverna de Pedra Funda.",
+          highlights: [
+            "Bafomé isola os heróis em câmaras de pedra ilusórias e inicia uma perseguição mortal. Laminus arromba sua porta com Prestidigitação; Lanara e Millan derrubam as suas na força bruta.",
+            "Durante a fuga, Bafomé alcança Frost Max e crava a foice em seu peito, deixando-o à beira da morte. Lanara invoca sua montaria celestial, atropela Bafomé e resgata o mago em pleno galope.",
+            "Na sala do trono, Lanara reivindica a coroa do rei anão: seus olhos assumem um brilho sombrio, concedendo controle absoluto sobre a estrutura da masmorra. Ela abre um abismo sob Bafomé, soterra o demônio e teleporta todo o grupo para fora da montanha.",
+            "No Vilarejo Pedra Funda (hospedaria escavada na colina), Lanara passa a sentir uma cobiça crescente por ouro devido à influência da coroa, enquanto Frost Max decifra tabuletas antigas sobre a queda do rei anão há 150 anos (ganhando vantagem permanente em testes de História/conhecimento anão e distribuindo cópias ao grupo).",
+            "Encontro secreto: o anel preto de Frost Millan pulsa. Na taverna, um ladino acólito do Ceifador entrega o mapa de um Templo Negro ocupado por orcs — onde repousa a espada irmã da lâmina inteligente de Millan — e confirma que os Marcados fazem parte dos planos do Ceifador.",
+            "Evolução: Todo o grupo sobe para o Nível 11 (sessão encerrada com aviso de pausa na terça 10/11 e retorno em 17/11)."
+          ],
+          combats: [
+            "Perseguição e Fuga contra Bafomé (Soterrado nas profundezas da masmorra pelo poder da Coroa)"
+          ],
+          lootAndEffects: [
+            "Subida para o Nível 11 de todos os personagens.",
+            "Coroa do Rei Anão Motrire (em posse de Lanara; concede influência/controle sobre construções enânicas antigas, mas instiga ganância extrema).",
+            "Bônus Permanente para Frost Max: Vantagem em testes de História e conhecimento sobre anões/construções enânicas.",
+            "Mapa do Templo Negro dos Orcs entregue a Frost Millan pelo acólito do Ceifador."
+          ],
+          hook: "Descansados e no Nível 11, os heróis preparam-se para cruzar as montanhas nevadas rumo à capital anã Tarvares."
+        },
+        {
+          id: "s5",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato III: O Cerco de Tarvares",
+          sessionNumber: 5,
+          numberLabel: "Sessão 05",
+          date: "17/11/2026",
+          dateBadge: "Sessão de 17/11 • Portões de Tarvares",
+          title: "A Estrada para Tarvares e a Infiltração pelo Esgoto",
+          arc: "Arco III — A Cidade Dentro da Montanha",
+          accent: "arcane",
+          summary: "Duas semanas de viagem sob nevascas escoltando mercadores, negociação magistral nos portões fechados de Tarvares e infiltração invisível pelos esgotos.",
+          highlights: [
+            "Preparativos em Pedra Funda: o grupo adquire roupas de inverno e suprimentos para manter aquecido o misterioso ovo encontrado anteriormente. Rumores confirmam a guerra total após Primo Victória e tensões em Glória Perpétua.",
+            "Viagem de 2 semanas escoltando uma caravana de 20 mercadores pelas montanhas sob intensas nevascas até avistarem a colossal cidade-montanha de Tarvares (7 andares internos).",
+            "Os portões de Tarvares estão fechados por ordem real ('ninguém entra e ninguém sai'). Mesmo exibindo sua marca de heroína, Lanara tem a entrada negada pelos guardas.",
+            "Atuação impecável: Lanara aborda os mercadores anões Gali (careca) e Mali (cabeludo) — tirando um 20 natural em Atuação (ganhando Ponto de Inspiração) — e fecha um acordo para ajudá-los a infiltrar caixotes pela grade do esgoto.",
+            "Plano executado com perfeição: Frost Max fica invisível e conjura Sugestão em Massa com Metamagia Intensificada (impondo desvantagem aos guardas), convencendo os dois sentinelas anões a saírem em ronda por 5 minutos.",
+            "O grupo atravessa a grade metálica e emerge nas ruas de Tarvares. Imediatamente, observam guardas interrogando cidadãos e sentem suas marcas arderem intensamente — sinal inequívoco de que há um demônio oculto dentro da capital anã."
+          ],
+          combats: [
+            "Desafio de Perícia e Infiltração (Vencido sem derramamento de sangue com Atuação 20 natural + Sugestão em Massa)."
+          ],
+          lootAndEffects: [
+            "Ponto de Inspiração concedido a Lanara pelo roleplay com os anões.",
+            "Roupas de frio e incubação improvisada para o ovo misterioso.",
+            "Acesso clandestino ao interior de Tarvares."
+          ],
+          hook: "As marcas dos heróis pulsam em alerta máximo dentro de Tarvares: um demônio está infiltrado na capital dos anões!"
+        },
+        {
+          id: "s6",
+          campaignId: "camp-marcados",
+          yearLabel: "2026 • Ato III: O Cerco de Tarvares",
+          sessionNumber: 6,
+          numberLabel: "Sessão 06",
+          date: "24/11/2026",
+          dateBadge: "Reg. 24/11 • Invasão Noturna em Tarvares",
+          title: "A Invasão ao Palácio de Tarvares e a Fusão do Senador Zanin",
+          arc: "Arco IV — A Traição do Senado & O Portal de Abismal",
+          accent: "crimson",
+          summary: "Investigação dividida pelos 7 andares da montanha, aliança secreta com a rebelde Dona Télia na Estalagem do Caneco Espumante, 8 explosões simultâneas às 3h da manhã e o confronto diante de Abismal.",
+          highlights: [
+            "O grupo se divide por 3 horas para investigar Tarvares: Frost Millan utiliza Sentido Bestial em um cachorro de rua (recompensando-o com calango assado) e ouve guardas caçando uma rebelde a mando do Senador Zanin.",
+            "Frost Max usa Invisibilidade Superior para cartografar toda a cidade, detecta uma barreira mágica antiteleporte alimentada por runas nas paredes (mais forte perto da Cachoeira de Lava no 6º andar) e enfeitiça 12 cidadãos para mapear os pontos.",
+            "Lanara sabota uma carroça de melancias na feira para despistar 4 guardas que perseguiam uma anã ruiva de cocar viking, segue-a até a Estalagem do Caneco Espumante e é levada a um alçapão secreto com cerca de 14 anões rebeldes liderados por Dona Télia.",
+            "Revelação política: o Senador Zanin (representante do Império Soberano em Tarvares) convocou os exércitos de volta, fechou a cidade para impedir reforços à Ordem do Rosário cercada e confiscou todos os itens mágicos da cidade — recuperados em parte nos caixotes contrabandeados por Gali e Mali (incluindo um manto da invisibilidade para Télia).",
+            "Às 3h da manhã, Gali e Mali detonam explosões sincronizadas em 8 pontos de Tarvares. Enquanto os rebeldes contêm a guarda com luvas de rede e elmos do sono, Lanara usa o poder da Coroa de Motrire para dissolver a parede lateral do palácio no 1º andar, abrindo passagem direta sem alertar a guarda frontal.",
+            "Clímax no Salão do Trono: ao abrirem as portas duplas de pedra de Motrire, os Marcados deparam-se com um portal de 10 metros repleto de demônios liderados pelo próprio Abismal (o Senhor do Abismo barrado no início pela paladina Regina). Diante do portal, o Senador Zanin funde sua carne a um demônio alado de ossos, iniciando a batalha final pelo destino de Tarvares."
+          ],
+          combats: [
+            "Sabotagem na Feira (Carroça de melancias derrubada por Lanara para salvar Dona Télia)",
+            "Escaramuças nas Escadarias (Contidas pelos 6 rebeldes com itens mágicos recuperados)",
+            "Boss Iminente: Senador Zanin Fundido ao Demônio de Ossos (Espada e chicote de ossos + aura de enxofre diante do portal de Abismal)"
+          ],
+          lootAndEffects: [
+            "Mapa completo dos 7 andares de Tarvares e das runas antiteleporte desenhado por Frost Max.",
+            "Martelo Bênção de Motrire (em posse de Frost Max; serve para forjar um escudo antimagia quando uma forja estiver livre).",
+            "Magias preparadas para o turno 1 do confronto: Lanara com Branding Smite ativo e escudo energizado.",
+            "Informação estratégica: os Punhos de Ferro entraram em guerra civil interna após o fracasso em Costa Rubra."
+          ],
+          hook: "Com Branding Smite ativado e o ar tomado por enxofre, os Marcados encaram a fusão monstruosa do Senador Zanin bem diante do portal de Abismal!"
+        }
+      ],
+      characters: [
+        {
+          id: "char-laminus",
+          name: "Laminus",
+          aliases: ["Laminus"],
+          category: "pc",
+          title: "O Portador do Estigma Duplo",
+          race: "Elfo Negro (Drow)",
+          characterClass: "Guerreiro (Duas Lâminas)",
+          level: "11",
+          currentLocation: "Palácio do Senador (Tarvares)",
+          status: "Vivo",
+          faction: "Os Marcados",
+          badge: "Estigma Duplo",
+          badgeColor: "arcane",
+          description: "Mestre em furtividade, mobilidade e sequências devastadoras de acertos críticos (superou 145 de dano em um turno na Catedral das Esmolas). Possui o estigma da foice no braço direito e absorveu uma fenda arcana azul pulsante na mão esquerda após abater o Tiefling.",
+          history: "Abateu silenciosamente o Sábio Elfo na Catedral das Esmolas e obliterou o Tiefling invocador, absorvendo a fenda azul que destruiu o templo. Nas Ruínas de Motrire, abriu as portas monumentais ao lado de Frost Millan e ajudou a derrubar o Golem de Ferro.",
+          inventory: [
+            "Duas Lâminas Gêmeas (Primeira Parte)",
+            "Ferramentas de Ladrão / Perícia",
+            "Estigma da Foice (Braço Direito)",
+            "Fenda Arcana Azul (Mão Esquerda)"
+          ],
+          notes: "Especialista em ataques críticos múltiplos com Maestria Ágil e infiltração sob Invisibilidade Maior.",
+          goals: [
+            "Sobreviver ao confronto contra o Senador Zanin fundido ao demônio no palácio de Tarvares.",
+            "Encontrar a segunda parte de sua espada oculta nas montanhas logo após liberar Tarvares."
+          ],
+          statsHighlight: "Maestria Ágil • Críticos Letais • Furtividade"
+        },
+        {
+          id: "char-lanara",
+          name: "Lanara Storm",
+          aliases: ["Lanara"],
+          category: "pc",
+          title: "Paladina do Freixo da Luz • Portadora da Coroa",
+          race: "Alta Elfa",
+          characterClass: "Paladina da Luz Celeste",
+          level: "11",
+          currentLocation: "Palácio do Senador (Tarvares)",
+          status: "Vivo",
+          faction: "Os Marcados",
+          badge: "Portadora da Coroa",
+          badgeColor: "gold",
+          description: "Linha de frente inabalável e portadora da Coroa do Rei Motrire — poder que usou para dissolver a parede de pedra do palácio de Tarvares e infiltrar o grupo. Luta contra a ganância da coroa enquanto lidera a aliança com os rebeldes de Dona Télia.",
+          history: "Resgatou Frost Max em pleno galope montada em seu corcel celestial durante a fuga contra Bafomé, reivindicando a Coroa de Motrire para soterrar o general demoníaco. Em Tarvares, salvou Dona Télia na feira derrubando uma carroça de melancias e abriu passagem secreta para o Salão do Trono.",
+          inventory: [
+            "Coroa do Rei Anão Motrire (Amaldiçoada com Ganância)",
+            "Espada Sagrada & Escudo Energizado",
+            "Armadura Pesada (CA 19-21)",
+            "Ponto de Inspiração Ativo"
+          ],
+          notes: "Inicia o combate contra o Senador Zanin com Branding Smite ativo e escudo energizado.",
+          goals: [
+            "Derrotar Zanin e fechar o portal de Abismal para liberar o exército anão em socorro à Ordem do Rosário.",
+            "Resistir à influência de cobiça da Coroa de Motrire."
+          ],
+          statsHighlight: "CA 19-21 • Branding Smite Ativo • Controle de Pedra Enânica"
+        },
+        {
+          id: "char-frost-max",
+          name: "Frost Max",
+          aliases: ["Max"],
+          category: "pc",
+          title: "Cartógrafo de Tarvares • Mestre do Gelo",
+          race: "Humano / Arcano",
+          characterClass: "Mago / Feiticeiro",
+          level: "11",
+          currentLocation: "Palácio do Senador (Tarvares)",
+          status: "Vivo",
+          faction: "Os Marcados",
+          badge: "Cartógrafo de Tarvares",
+          badgeColor: "arcane",
+          description: "Especialista em controle de campo, Metamagia (Intensificada e Cuidadosa), Invisibilidade Superior e escrita de pergaminhos. Mapeou os 7 andares de Tarvares, descobriu a rede de runas antiteleporte e guarda o martelo Bênção de Motrire.",
+          history: "Sobreviveu a um golpe quase fatal da foice de Bafomé nas ruínas enânicas, decifrou as tabuletas históricas em Pedra Funda e infiltrou o grupo em Tarvares usando Sugestão em Massa nos guardas do esgoto.",
+          inventory: [
+            "Martelo Bênção de Motrire (para forjar Escudo Antimagia)",
+            "Livro Antigo Resgatado da Biblioteca (para decifrar na Ordem do Rosário)",
+            "Mapa Completo dos 7 Andares e Runas de Tarvares",
+            "Cópias das Tabuletas Históricas de Motrire"
+          ],
+          notes: "Possui Vantagem permanente em testes de História e conhecimento sobre anões e construções enânicas.",
+          goals: [
+            "Eliminar o demônio fonte da barreira mágica de Tarvares e forjar um escudo antimagia com o martelo.",
+            "Procurar o mestre artífice Ramon após a queda de Zanin e decifrar o livro salvo na Ordem do Rosário."
+          ],
+          statsHighlight: "CD 18 (+1 Habilidade) • Vantagem em História Anã"
+        },
+        {
+          id: "char-frost-millan",
+          name: "Frost Millan",
+          aliases: ["Millan", "Frost Milan"],
+          category: "pc",
+          title: "Portador do Anel do Ceifador",
+          race: "Draconato",
+          characterClass: "Bárbaro",
+          level: "11",
+          currentLocation: "Palácio do Senador (Tarvares)",
+          status: "Vivo",
+          faction: "Os Marcados",
+          badge: "Anel do Ceifador",
+          badgeColor: "profane",
+          description: "Combatente brutal resistente ao frio, empunha uma espada consciente e usa o ritual de Sentido Bestial para espionar guardas através de animais de rua. Carrega o anel preto fumegante do Ceifador e um misterioso ovo aquecido.",
+          history: "Recebeu o anel preto metálico fumegante de Amélia antes das ruínas de Motrire e recebeu em Pedra Funda o mapa do Templo Negro dos Orcs, onde repousa a espada irmã de sua lâmina.",
+          inventory: [
+            "Espada Consciente",
+            "Anel Preto Metálico Fumegante (Canal com o Ceifador)",
+            "Mapa do Templo Negro dos Orcs",
+            "Ovo Misterioso Incubado"
+          ],
+          notes: "Utilizou Sentido Bestial em um cachorro de rua em Tarvares para rastrear a caçada contra Dona Télia.",
+          goals: [
+            "Explorar o Templo Negro ocupado por orcs (desvio após Tarvares) para libertar a espada irmã.",
+            "Descobrir que criatura nascerá do ovo misterioso mantido aquecido."
+          ],
+          statsHighlight: "Fúria Brutal • Sentido Bestial • Espada Inteligente"
+        },
+        {
+          id: "char-abadias",
+          name: "Abadias (Belias)",
+          aliases: ["Abadias", "Belias"],
+          category: "pc",
+          title: "Veterano das Montanhas",
+          race: "Meio-Gigante",
+          characterClass: "Combatente",
+          level: "11",
+          currentLocation: "Tarvares / Montanhas",
+          status: "Vivo",
+          faction: "Os Marcados",
+          badge: "Companheiro",
+          badgeColor: "gold",
+          description: "O mais alto entre os viajantes, esteve presente na travessia inicial da carroça conduzida por Amélia após a queda da Catedral das Esmolas, acompanhando a jornada nas montanhas.",
+          history: "Sobrevivente da explosão na Catedral das Esmolas e companheiro de viagem dos Marcados pelas cordilheiras.",
+          inventory: ["Equipamento de Campanha Pesado"],
+          notes: "Força física colossal.",
+          goals: ["Apoiar o grupo nas incursões contra as forças de Abismal."],
+          statsHighlight: "Força Colossal • Veterano das Montanhas"
+        },
+        {
+          id: "npc-zanin",
+          name: "Senador Zanin (Possuído)",
+          aliases: ["Senador Zanin", "Zanin"],
+          category: "npc",
+          title: "Senador de Tarvares • Receptáculo Demoníaco",
+          race: "Anão / Fusão Abissal",
+          characterClass: "Senador & Hospedeiro Demoníaco",
+          level: "Chefe de Arco",
+          currentLocation: "Palácio do Senador (1º Andar de Tarvares)",
+          status: "Ativo",
+          faction: "Império Soberano / Legiões Abissais",
+          badge: "Boss Atual",
+          badgeColor: "crimson",
+          description: "Representante do Império Soberano com autoridade máxima em Tarvares. Fechou os portões da cidade, confiscou todos os itens mágicos e barrou reforços à Ordem do Rosário para abrir um portal de 10m para Abismal. Fundiu-se a um demônio alado empunhando espada e chicote de ossos.",
+          history: "Traiu o povo anão ao isolar Tarvares com runas antiteleporte e preparar a invocação direta de Abismal no Salão do Trono.",
+          inventory: ["Espada de Ossos", "Chicote de Ossos", "Runas de Bloqueio Antiteleporte"],
+          notes: "Aura de enxofre e asas demoníacas após a fusão no clímax da Sessão 06.",
+          goals: ["Concluir a travessia de Abismal e suas legiões pelo portal no palácio de Tarvares."],
+          statsHighlight: "Fusão Demoníaca • Espada e Chicote de Ossos • Aura de Enxofre"
+        },
+        {
+          id: "npc-telia",
+          name: "Dona Télia",
+          aliases: ["Télia"],
+          category: "npc",
+          title: "Líder da Resistência de Tarvares",
+          race: "Anã",
+          characterClass: "Líder Rebelde",
+          level: "Aliada",
+          currentLocation: "Estalagem do Caneco Espumante",
+          status: "Vivo",
+          faction: "Resistência de Tarvares",
+          badge: "Aliados em Tarvares",
+          badgeColor: "profane",
+          description: "Anã ruiva de cocar estilo viking salva por Lanara na feira com uma carroça de melancias. Lidera cerca de 14 rebeldes escondidos sob a Estalagem do Caneco Espumante, utilizando um manto da invisibilidade recuperado por Gali e Mali.",
+          history: "Organizou a resistência contra o confisco de itens mágicos do Senador Zanin e coordenou o ataque às escadarias do palácio durante as explosões das 3h da manhã.",
+          inventory: ["Manto da Invisibilidade", "Luvas de Rede", "Elmos do Sono"],
+          notes: "Conta com cerca de 14 rebeldes leais na capital anã.",
+          goals: ["Depor o Senador Zanin, expor a corrupção demoníaca à guarda e reabrir Tarvares."],
+          statsHighlight: "Manto da Invisibilidade • Itens Mágicos Recuperados"
+        },
+        {
+          id: "npc-pedra-dura",
+          name: "Gali, Mali & Ramon",
+          aliases: ["Gali", "Mali", "Ramon", "Irmãos Pedra Dura"],
+          category: "npc",
+          title: "Contrabandistas Pedra Dura & Mestre Artífice",
+          race: "Anões",
+          characterClass: "Mercadores / Artífice",
+          level: "Aliados",
+          currentLocation: "Tarvares",
+          status: "Vivo",
+          faction: "Rede de Apoio Anã",
+          badge: "Rede de Apoio Anã",
+          badgeColor: "gold",
+          description: "Os Irmãos Pedra Dura (Gali, careca, e Mali, cabeludo) infiltraram os Marcados pelo esgoto, recuperaram itens mágicos confiscados e detonaram 8 explosões sincronizadas para distrair a guarda. Ramon é o melhor artífice de Tarvares, cuja loja está fechada pelo decreto de Zanin.",
+          history: "Fecharam acordo nos portões de Tarvares após a atuação brilhante de Lanara e executaram o plano de sabotagem às 3h da manhã.",
+          inventory: ["Cargas Explosivas Sincronizadas", "Caixotes de Contrabando Arcano"],
+          notes: "Frost Max planeja visitar a forja de Ramon assim que Zanin cair para forjar um escudo antimagia.",
+          goals: ["Restaurar o comércio e as forjas de Tarvares após a queda do senador traidor."],
+          statsHighlight: "Explosivos Sincronizados • Forja de Artífice"
+        },
+        {
+          id: "npc-abismal",
+          name: "Abismal, Bafomé, Baal & Moloque",
+          aliases: ["Abismal", "Bafomé", "Baal", "Moloque", "Regina"],
+          category: "npc",
+          title: "Senhor do Abismo & Generais Abissais",
+          race: "Arquidemônios",
+          characterClass: "Entidades Abissais",
+          level: "Ameaça Suprema",
+          currentLocation: "Portal de Tarvares / Étora",
+          status: "Ativo",
+          faction: "Legiões Abissais",
+          badge: "Ameaça Suprema",
+          badgeColor: "crimson",
+          description: "Abismal é o próprio Senhor do Abismo, avistado do outro lado do portal de 10 metros no palácio de Tarvares (barrado no início da campanha pelo sacrifício da paladina Regina). Seus generais seguem espalhando o caos: Moloque cerca a Ordem do Rosário, Baal atua pelo Império Negro e Bafomé foi soterrado nas ruínas enânicas.",
+          history: "Apenas Bacunauwaa caiu até o momento. Baal fugiu pelo espelho da Catedral das Esmolas; Bafomé foi soterrado por Lanara usando a Coroa de Motrire.",
+          inventory: ["Portal Abissal de 10 Metros", "Exércitos Demoníacos"],
+          notes: "O objetivo maior é manter a guerra entre Império Soberano e Forças Renegadas enquanto invadem Étora.",
+          goals: ["Romper o véu para Étora e prolongar a guerra entre Império Soberano e Forças Renegadas."],
+          statsHighlight: "Legiões Abissais • Magia de Portal • Runas de Bloqueio"
+        },
+        {
+          id: "npc-amelia",
+          name: "Amélia & O Ceifador",
+          aliases: ["Amélia", "Ceifador"],
+          category: "npc",
+          title: "Primeira Seguidora & Entidade Oculta",
+          race: "Humana / Entidade",
+          characterClass: "Guia / Patrono Oculto",
+          level: "Misterioso",
+          currentLocation: "Sulamar / Templo Oculto",
+          status: "Vivo",
+          faction: "Seguidores do Ceifador",
+          badge: "Pacto Oculto",
+          badgeColor: "arcane",
+          description: "Amélia resgatou o grupo inconsciente após a explosão da Catedral das Esmolas e os guiou ao templo do Ceifador. Partiu para Sulamar para vigiar um anão bruxo solitário após entregar o anel preto fumegante a Frost Millan.",
+          history: "Os acólitos do Ceifador confirmaram em Pedra Funda que os Marcados fazem parte dos planos do Ceifador e entregaram o mapa do Templo Negro dos Orcs.",
+          inventory: ["Anel Preto Metálico Fumegante (entregue a Millan)", "Mapa do Templo Negro"],
+          notes: "Observa os passos dos Marcados à distância.",
+          goals: ["Manipular os Marcados contra os generais de Abismal e vigiar o anão bruxo em Sulamar."],
+          statsHighlight: "Comunicação via Anel Fumegante • Rede de Acólitos"
+        }
+      ],
+      locations: [
+        {
+          id: "loc-palacio-tarvares",
+          name: "Palácio do Senador (1º Andar de Tarvares)",
+          aliases: ["Palácio de Tarvares", "Salão do Trono"],
+          region: "Topo / 1º Andar de Tarvares",
+          type: "Fortaleza Governamental",
+          status: "Ativo",
+          statusColor: "crimson",
+          summary: "Sede do poder do Senador Zanin, coroada por uma estátua colossal do Rei Motrire e protegida por portas duplas de pedra.",
+          details: "Invadido pelos Marcados através de uma brecha aberta na parede lateral pela Coroa de Motrire. Abriga um portal de 10 metros onde Abismal e milhares de demônios aguardam travessia.",
+          notableNpcs: ["Senador Zanin (Possuído)", "Abismal"]
+        },
+        {
+          id: "loc-caneco-espumante",
+          name: "Estalagem do Caneco Espumante",
+          aliases: ["Caneco Espumante"],
+          region: "Andares Intermediários de Tarvares",
+          type: "Taverna & Base Rebelde",
+          status: "Ativo",
+          statusColor: "profane",
+          summary: "Taverna movimentada de Tarvares que esconde sob um alçapão o quartel-general da resistência de Dona Télia.",
+          details: "Ponto de reunião onde os Marcados, Dona Télia e os Irmãos Pedra Dura (Gali e Mali) planejaram as 8 explosões simultâneas às 3h da manhã.",
+          notableNpcs: ["Dona Télia", "Gali", "Mali"]
+        },
+        {
+          id: "loc-cachoeira-lava",
+          name: "Cachoeira de Lava & Rede de Runas (6º Andar)",
+          aliases: ["Cachoeira de Lava", "Tarvares"],
+          region: "Interior de Tarvares (7 Andares)",
+          type: "Distrito de Elite & Núcleo Arcano",
+          status: "Ativo",
+          statusColor: "arcane",
+          summary: "Região comercial e de elite no 6º andar de Tarvares, onde uma cachoeira de lava corre pelo centro da montanha.",
+          details: "Mapeada por Frost Max sob Invisibilidade Superior. As runas cravadas nas paredes bloqueiam teleporte e são sustentadas pelo demônio ligado ao Senador Zanin.",
+          notableNpcs: ["Frost Max", "Ramon"]
+        },
+        {
+          id: "loc-ordem-rosario",
+          name: "Ordem do Rosário (Fortaleza dos Exorcistas)",
+          aliases: ["Ordem do Rosário"],
+          region: "Norte (Além de Tarvares)",
+          type: "Fortaleza Sagrada",
+          status: "Sob Cerco",
+          statusColor: "crimson",
+          summary: "Bastião dos paladinos e exorcistas ao norte das montanhas enânicas.",
+          details: "Encontra-se sob cerco prolongado de Moloque. O Senador Zanin bloqueou Tarvares justamente para impedir que reforços militares cheguem até lá.",
+          notableNpcs: ["Moloque"]
+        },
+        {
+          id: "loc-ruinas-motrire",
+          name: "Ruínas Subterrâneas do Rei Motrire",
+          aliases: ["Ruínas de Motrire", "Ruínas Enânicas"],
+          region: "Subsolo da Cordilheira",
+          type: "Masmorra Antiga",
+          status: "Soterrado",
+          statusColor: "gold",
+          summary: "Antiga fortaleza pertencente ao Rei Motrire, deposto por seus conselheiros há cerca de 150 anos.",
+          details: "Guardada por um Golem de Ferro de chamas verdes. Foi reconfigurada e soterrada por Lanara ao reivindicar a Coroa de Motrire para prender Bafomé.",
+          notableNpcs: ["Bafomé", "Espírito do Rei Motrire"]
+        },
+        {
+          id: "loc-templo-negro",
+          name: "Templo Negro dos Orcs",
+          aliases: ["Templo Negro"],
+          region: "Desvio após Tarvares",
+          type: "Templo Ocupado",
+          status: "Ativo",
+          statusColor: "profane",
+          summary: "Templo antigo revelado pelo mapa entregue por um acólito do Ceifador a Frost Millan.",
+          details: "Abriga a espada 'irmã' da lâmina inteligente de Millan. Ocupado por um perigoso clã orc que exigirá ouro elevado ou invasão.",
+          notableNpcs: ["Frost Millan"]
+        },
+        {
+          id: "loc-pedra-funda",
+          name: "Vilarejo Pedra Funda",
+          aliases: ["Pedra Funda"],
+          region: "Encosta Sul de Tarvares",
+          type: "Assentamento Enânico",
+          status: "Vivo",
+          statusColor: "gold",
+          summary: "Vilarejo enânico com cerca de 16 casas e tavernas escavadas diretamente dentro das colinas.",
+          details: "Ponto de descanso onde Frost Max estudou as tabuletas da história de Motrire e onde o grupo se juntou à caravana para Tarvares.",
+          notableNpcs: ["Acólito do Ceifador"]
+        },
+        {
+          id: "loc-catedral-esmolas",
+          name: "Catedral das Esmolas",
+          aliases: ["Catedral"],
+          region: "Região do Véu Profano",
+          type: "Templo Profanado",
+          status: "Destruído",
+          statusColor: "crimson",
+          summary: "Antiga catedral esverdeada onde o Tiefling e Baal operavam um espelho-portal alimentado por cristais de almas.",
+          details: "Obliterada na Sessão 01 pela explosão arcana quando a fenda do Tiefling saltou para o braço esquerdo de Laminus.",
+          notableNpcs: ["Baal", "Tiefling Invocador", "Sábio Elfo"]
+        },
+        {
+          id: "loc-gloria-perpetua",
+          name: "Glória Perpétua & Costa Rubra",
+          aliases: ["Glória Perpétua", "Costa Rubra", "Primo Victória"],
+          region: "Império Soberano / Oeste",
+          type: "Capital & Frente de Guerra",
+          status: "Ativo",
+          statusColor: "arcane",
+          summary: "Glória Perpétua é a capital do Império Soberano; Costa Rubra foi palco da campanha frustrada dos Punhos de Ferro.",
+          details: "Enquanto Glória Perpétua está prestes a explodir em revolta popular contra a guerra, os Punhos de Ferro entraram em guerra civil interna.",
+          notableNpcs: []
+        }
+      ],
+      factions: [
+        {
+          id: "fac-marcados",
+          name: "Os Marcados",
+          aliases: ["Marcados"],
+          alignmentOrType: "Grupo de Heróis • Nível 11",
+          leader: "Liderança Coletiva (Lanara, Laminus, Frost Max, Frost Millan, Abadias)",
+          headquarters: "Itinerante (Atualmente em Tarvares)",
+          status: "Ativo",
+          statusColor: "gold",
+          summary: "Portadores de estigmas arcanos e profanos que ardem na presença de demônios, peças centrais na guerra contra Abismal e nos planos do Ceifador.",
+          details: "Responsáveis pela destruição da Catedral das Esmolas, pelo soterramento de Bafomé nas Ruínas de Motrire e pela invasão noturna ao Palácio de Tarvares."
+        },
+        {
+          id: "fac-imperio-soberano",
+          name: "Império Soberano & Forças Renegadas",
+          aliases: ["Império Soberano", "Forças Renegadas"],
+          alignmentOrType: "Superpotências em Guerra Total",
+          leader: "Senado Imperial / Senador Zanin (em Tarvares)",
+          headquarters: "Glória Perpétua",
+          status: "Ativo",
+          statusColor: "crimson",
+          summary: "Após o fracasso da conferência de paz em Primo Victória, o Império Soberano e as Forças Renegadas mergulharam novamente em guerra total.",
+          details: "A população de Glória Perpétua está à beira de uma revolta civil contra os custos da guerra, enquanto o Senador Zanin traiu Tarvares para servir aos propósitos de Abismal."
+        },
+        {
+          id: "fac-punhos-ferro",
+          name: "Punhos de Ferro",
+          aliases: ["Punhos de Ferro"],
+          alignmentOrType: "Horda Militar (Orcs, Goblins e Hobgoblins)",
+          leader: "Comandos Fragmentados",
+          headquarters: "Territórios do Oeste / Costa Rubra",
+          status: "Ativo",
+          statusColor: "profane",
+          summary: "Confederação bélica composta por orcs, goblins e hobgoblins que entrou em guerra civil interna após o fracasso militar em Costa Rubra.",
+          details: "Um clã orc ligado a esses territórios ocupa atualmente o Templo Negro onde repousa a espada irmã da lâmina de Frost Millan."
+        },
+        {
+          id: "fac-resistencia-tarvares",
+          name: "Resistência de Tarvares",
+          aliases: ["Rebeldes de Tarvares"],
+          alignmentOrType: "Movimento Clandestino Anão",
+          leader: "Dona Télia & Irmãos Pedra Dura (Gali e Mali)",
+          headquarters: "Subsolo da Estalagem do Caneco Espumante",
+          status: "Ativo",
+          statusColor: "profane",
+          summary: "Célula rebelde formada por anões contrários ao bloqueio militar e ao confisco de itens mágicos impostos pelo Senador Zanin.",
+          details: "Atuou em conjunto com os Marcados detonando 8 cargas explosivas sincronizadas às 3h da manhã e contendo a guarda real nas escadarias do palácio."
+        },
+        {
+          id: "fac-ordem-rosario",
+          name: "Ordem do Rosário",
+          aliases: ["Ordem do Rosário"],
+          alignmentOrType: "Ordem Militar de Exorcistas e Paladinos",
+          leader: "Alto Comando dos Exorcistas",
+          headquarters: "Fortaleza da Ordem do Rosário (Norte)",
+          status: "Sob Cerco",
+          statusColor: "arcane",
+          summary: "Principal bastião sagrado contra as incursões abissais ao norte de Tarvares.",
+          details: "Atualmente cercada pelas legiões de Moloque. Possui o conhecimento necessário para decifrar o antigo livro salvo das chamas por Frost Max."
+        },
+        {
+          id: "fac-legioes-abissais",
+          name: "Legiões Abissais & Império Negro",
+          aliases: ["Legiões Abissais", "Império Negro"],
+          alignmentOrType: "Invasores Extraplanares",
+          leader: "Abismal (Generais: Baal, Moloque, Bafomé e Bacunauwaa)",
+          headquarters: "O Abismo / Portais em Étora",
+          status: "Ativo",
+          statusColor: "crimson",
+          summary: "Forças demoníacas lideradas por Abismal que buscam romper o véu para Étora aproveitando a guerra entre os reinos mortais.",
+          details: "Bacunauwaa foi derrotado no passado; Bafomé foi soterrado nas ruínas de Motrire; Moloque cerca a Ordem do Rosário; Baal opera com magias do Império Negro; Abismal está diante do portal de 10 metros em Tarvares."
+        }
+      ],
+      users: [],
+      pendingEdits: [],
+      settings: {
+        requireApprovalForEdits: true
+      }
+    };
+
+    async function saveCloudDatabase(nextDb) {
+      await setDoc(CAMPAIGN_DOC_REF, nextDb);
+    }
+
+    function RichText({ text, characters, locations, factions, onNavigate, excludeId }) {
+      const entries = useMemo(() => {
+        const list = [];
+        characters.forEach((c) => {
+          if (c.id === excludeId) return;
+          list.push({ term: c.name, route: { type: "character", id: c.id } });
+          (c.aliases || []).forEach((a) => {
+            if (a.length >= 4) list.push({ term: a, route: { type: "character", id: c.id } });
+          });
+        });
+        locations.forEach((l) => {
+          if (l.id === excludeId) return;
+          list.push({ term: l.name, route: { type: "location", id: l.id } });
+          (l.aliases || []).forEach((a) => {
+            if (a.length >= 5) list.push({ term: a, route: { type: "location", id: l.id } });
+          });
+        });
+        factions.forEach((f) => {
+          if (f.id === excludeId) return;
+          list.push({ term: f.name, route: { type: "faction", id: f.id } });
+          (f.aliases || []).forEach((a) => {
+            if (a.length >= 5) list.push({ term: a, route: { type: "faction", id: f.id } });
+          });
+        });
+        return list.sort((a, b) => b.term.length - a.term.length);
+      }, [characters, locations, factions, excludeId]);
+
+      if (!entries.length || !text) return React.createElement("span", null, text);
+      const escaped = entries.map((e) => e.term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+      const parts = text.split(regex);
+
+      return React.createElement(
+        React.Fragment,
+        null,
+        parts.map((part, i) => {
+          const match = entries.find((e) => e.term.toLowerCase() === part.toLowerCase());
+          if (!match) return React.createElement(React.Fragment, { key: i }, part);
+          return React.createElement(
+            "button",
+            {
+              key: i,
+              type: "button",
+              onClick: (e) => {
+                e.stopPropagation();
+                onNavigate(match.route);
+              },
+              title: `Abrir registro de ${part}`,
+              className: "inline font-medium text-[#F8B700] hover:text-amber-200 underline decoration-[#C79C6E]/60 hover:decoration-[#F8B700] underline-offset-2 transition-colors cursor-pointer"
+            },
+            part
+          );
+        })
+      );
+    }
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case "Vivo":
+        case "Ativo":
+          return "bg-emerald-950/80 text-emerald-300 border-emerald-500/50";
+        case "Morto":
+        case "Destruído":
+        case "Sob Cerco":
+          return "bg-red-950/80 text-red-300 border-red-500/50";
+        case "Desaparecido":
+        case "Soterrado":
+          return "bg-amber-950/80 text-amber-300 border-amber-500/50";
+        default:
+          return "bg-slate-800 text-slate-300 border-slate-600";
+      }
+    }
+
+    function getAccentBadge(accent) {
+      switch (accent) {
+        case "profane":
+          return "bg-emerald-950/80 text-emerald-300 border-emerald-500/40";
+        case "arcane":
+          return "bg-sky-950/80 text-sky-300 border-sky-500/40";
+        case "crimson":
+          return "bg-red-950/80 text-red-300 border-red-500/40";
+        default:
+          return "bg-amber-950/80 text-[#F8B700] border-[#C79C6E]/50";
+      }
+    }
+
+    function Sidebar({ campaigns, sessions, characters, locations, factions, activeRoute, onNavigate, mobileOpen, onCloseMobile }) {
+      const [expandedCampaigns, setExpandedCampaigns] = useState({ "camp-marcados": true });
+      const [expandedYears, setExpandedYears] = useState({
+        "2026 • Ato I: O Véu Profano": true,
+        "2026 • Ato II: Profundezas de Motrire": true,
+        "2026 • Ato III: O Cerco de Tarvares": true
+      });
+      const [expandedWiki, setExpandedWiki] = useState({ pcs: true, npcs: true, locations: true, factions: false });
+
+      const pcs = characters.filter((c) => c.category === "pc");
+      const npcs = characters.filter((c) => c.category === "npc");
+
+      const handleSelect = (route) => {
+        onNavigate(route);
+        onCloseMobile();
+      };
+
+      const isRouteActive = (type, id) => {
+        if (activeRoute.type !== type) return false;
+        if ("id" in activeRoute && id) return activeRoute.id === id;
+        return true;
+      };
+
+      const sidebarContent = React.createElement(
+        "aside",
+        { className: "w-72 shrink-0 h-full bg-[#15171E]/95 border-r border-[#C79C6E]/35 flex flex-col select-none overflow-hidden" },
+        React.createElement(
+          "div",
+          { className: "px-4 py-3.5 border-b border-[#C79C6E]/30 bg-[#0B121C]/80 flex items-center justify-between" },
+          React.createElement(
+            "div",
+            { className: "flex items-center gap-2" },
+            React.createElement(Icons.BookOpen, { className: "w-4 h-4 text-[#F8B700]" }),
+            React.createElement("span", { className: "font-cinzel text-xs font-bold uppercase tracking-widest text-[#F8B700]" }, "Compêndio & Diário")
+          ),
+          React.createElement(
+            "button",
+            { onClick: onCloseMobile, className: "lg:hidden p-1 rounded-lg text-[#94A3B8] hover:text-white" },
+            React.createElement(Icons.X, { className: "w-4 h-4" })
+          )
+        ),
+        React.createElement(
+          "div",
+          { className: "flex-1 overflow-y-auto p-3 space-y-4 text-xs" },
+          React.createElement(
+            "button",
+            {
+              onClick: () => handleSelect({ type: "overview" }),
+              className: `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all ${
+                isRouteActive("overview")
+                  ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/60 shadow-[0_0_15px_rgba(248,183,0,0.12)]"
+                  : "text-[#E2E8F0] hover:bg-white/5 border border-transparent"
+              }`
+            },
+            React.createElement(Icons.Compass, { className: "w-4 h-4 text-[#F8B700] shrink-0" }),
+            React.createElement("span", { className: "font-cinzel font-semibold tracking-wide" }, "Panorama & Cronologia")
+          ),
+          React.createElement(
+            "div",
+            null,
+            React.createElement("div", { className: "px-2 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#94A3B8]" }, "Diários de Sessão"),
+            campaigns.map((camp) => {
+              const campSessions = sessions.filter((s) => s.campaignId === camp.id).sort((a, b) => a.sessionNumber - b.sessionNumber);
+              const byYear = campSessions.reduce((acc, s) => {
+                if (!acc[s.yearLabel]) acc[s.yearLabel] = [];
+                acc[s.yearLabel].push(s);
+                return acc;
+              }, {});
+              const isCampOpen = expandedCampaigns[camp.id] ?? true;
+              return React.createElement(
+                "div",
+                { key: camp.id, className: "space-y-1" },
+                React.createElement(
+                  "button",
+                  {
+                    onClick: () => setExpandedCampaigns((prev) => ({ ...prev, [camp.id]: !isCampOpen })),
+                    className: "w-full flex items-center gap-1.5 px-2 py-1.5 rounded-md text-[#E2E8F0] hover:bg-white/5 font-semibold"
+                  },
+                  isCampOpen ? React.createElement(Icons.ChevronDown, { className: "w-3.5 h-3.5 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3.5 h-3.5 text-[#C79C6E]" }),
+                  React.createElement(Icons.FolderOpen, { className: "w-3.5 h-3.5 text-[#F8B700]" }),
+                  React.createElement("span", { className: "truncate font-cinzel text-[#F8B700]" }, camp.name)
+                ),
+                isCampOpen &&
+                  React.createElement(
+                    "div",
+                    { className: "pl-3 space-y-1 border-l border-[#C79C6E]/25 ml-3.5" },
+                    Object.entries(byYear).map(([yearLabel, yearSessions]) => {
+                      const isYearOpen = expandedYears[yearLabel] ?? true;
+                      return React.createElement(
+                        "div",
+                        { key: yearLabel, className: "space-y-0.5" },
+                        React.createElement(
+                          "button",
+                          {
+                            onClick: () => setExpandedYears((prev) => ({ ...prev, [yearLabel]: !isYearOpen })),
+                            className: "w-full flex items-center gap-1.5 px-2 py-1 rounded text-[#94A3B8] hover:text-[#E2E8F0] hover:bg-white/5"
+                          },
+                          isYearOpen ? React.createElement(Icons.ChevronDown, { className: "w-3 h-3 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3 h-3 text-[#C79C6E]" }),
+                          React.createElement(Icons.Calendar, { className: "w-3 h-3 text-[#C79C6E]" }),
+                          React.createElement("span", { className: "truncate font-medium" }, yearLabel)
+                        ),
+                        isYearOpen &&
+                          React.createElement(
+                            "div",
+                            { className: "pl-3 space-y-0.5 border-l border-[#C79C6E]/20 ml-2.5" },
+                            yearSessions.map((sess) => {
+                              const active = isRouteActive("session", sess.id);
+                              return React.createElement(
+                                "button",
+                                {
+                                  key: sess.id,
+                                  onClick: () => handleSelect({ type: "session", id: sess.id }),
+                                  className: `w-full text-left px-2.5 py-1.5 rounded-md transition-all flex items-start gap-2 ${
+                                    active
+                                      ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/50"
+                                      : "text-[#E2E8F0]/85 hover:bg-white/5 hover:text-white"
+                                  }`
+                                },
+                                React.createElement(Icons.ScrollText, { className: "w-3.5 h-3.5 mt-0.5 shrink-0 text-[#C79C6E]" }),
+                                React.createElement(
+                                  "div",
+                                  { className: "min-w-0" },
+                                  React.createElement(
+                                    "div",
+                                    { className: "flex items-center gap-1.5" },
+                                    React.createElement("span", { className: "font-bold text-[11px] text-[#F8B700]" }, sess.numberLabel),
+                                    React.createElement("span", { className: "text-[10px] text-[#94A3B8]" }, "• ", sess.date.slice(0, 5))
+                                  ),
+                                  React.createElement("div", { className: "truncate text-[11px] opacity-90" }, sess.title)
+                                )
+                              );
+                            })
+                          )
+                      );
+                    })
+                  )
+              );
+            })
+          ),
+          React.createElement(
+            "div",
+            { className: "pt-2 border-t border-[#C79C6E]/25 space-y-1.5" },
+            React.createElement("div", { className: "px-2 text-[10px] font-bold uppercase tracking-widest text-[#94A3B8]" }, "Enciclopédia de Étora"),
+            React.createElement(
+              "div",
+              null,
+              React.createElement(
+                "button",
+                {
+                  onClick: () => setExpandedWiki((p) => ({ ...p, pcs: !p.pcs })),
+                  className: "w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 text-[#E2E8F0] font-semibold"
+                },
+                React.createElement(
+                  "span",
+                  { className: "flex items-center gap-2" },
+                  expandedWiki.pcs ? React.createElement(Icons.ChevronDown, { className: "w-3.5 h-3.5 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3.5 h-3.5 text-[#C79C6E]" }),
+                  React.createElement(Icons.Shield, { className: "w-3.5 h-3.5 text-[#F8B700]" }),
+                  React.createElement("span", null, "Personagens Jogadores")
+                ),
+                React.createElement("span", { className: "text-[10px] px-1.5 py-0.5 rounded bg-[#0B121C] text-[#C79C6E]" }, pcs.length)
+              ),
+              expandedWiki.pcs &&
+                React.createElement(
+                  "div",
+                  { className: "pl-5 space-y-0.5 mt-0.5" },
+                  pcs.map((pc) =>
+                    React.createElement(
+                      "button",
+                      {
+                        key: pc.id,
+                        onClick: () => handleSelect({ type: "character", id: pc.id }),
+                        className: `w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between transition-colors ${
+                          isRouteActive("character", pc.id)
+                            ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/50 font-semibold"
+                            : "text-[#E2E8F0]/85 hover:bg-white/5"
+                        }`
+                      },
+                      React.createElement("span", { className: "truncate" }, pc.name),
+                      React.createElement("span", { className: "text-[10px] text-[#94A3B8]" }, "Nv.", pc.level)
+                    )
+                  )
+                )
+            ),
+            React.createElement(
+              "div",
+              null,
+              React.createElement(
+                "button",
+                {
+                  onClick: () => setExpandedWiki((p) => ({ ...p, npcs: !p.npcs })),
+                  className: "w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 text-[#E2E8F0] font-semibold"
+                },
+                React.createElement(
+                  "span",
+                  { className: "flex items-center gap-2" },
+                  expandedWiki.npcs ? React.createElement(Icons.ChevronDown, { className: "w-3.5 h-3.5 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3.5 h-3.5 text-[#C79C6E]" }),
+                  React.createElement(Icons.Skull, { className: "w-3.5 h-3.5 text-red-400" }),
+                  React.createElement("span", null, "NPCs & Vilões")
+                ),
+                React.createElement("span", { className: "text-[10px] px-1.5 py-0.5 rounded bg-[#0B121C] text-[#C79C6E]" }, npcs.length)
+              ),
+              expandedWiki.npcs &&
+                React.createElement(
+                  "div",
+                  { className: "pl-5 space-y-0.5 mt-0.5" },
+                  npcs.map((npc) =>
+                    React.createElement(
+                      "button",
+                      {
+                        key: npc.id,
+                        onClick: () => handleSelect({ type: "character", id: npc.id }),
+                        className: `w-full text-left px-2.5 py-1.5 rounded-md truncate transition-colors ${
+                          isRouteActive("character", npc.id)
+                            ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/50 font-semibold"
+                            : "text-[#E2E8F0]/85 hover:bg-white/5"
+                        }`
+                      },
+                      npc.name
+                    )
+                  )
+                )
+            ),
+            React.createElement(
+              "div",
+              null,
+              React.createElement(
+                "button",
+                {
+                  onClick: () => setExpandedWiki((p) => ({ ...p, locations: !p.locations })),
+                  className: "w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 text-[#E2E8F0] font-semibold"
+                },
+                React.createElement(
+                  "span",
+                  { className: "flex items-center gap-2" },
+                  expandedWiki.locations ? React.createElement(Icons.ChevronDown, { className: "w-3.5 h-3.5 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3.5 h-3.5 text-[#C79C6E]" }),
+                  React.createElement(Icons.MapPin, { className: "w-3.5 h-3.5 text-sky-400" }),
+                  React.createElement("span", null, "Locais & Atlas")
+                ),
+                React.createElement("span", { className: "text-[10px] px-1.5 py-0.5 rounded bg-[#0B121C] text-[#C79C6E]" }, locations.length)
+              ),
+              expandedWiki.locations &&
+                React.createElement(
+                  "div",
+                  { className: "pl-5 space-y-0.5 mt-0.5" },
+                  locations.map((loc) =>
+                    React.createElement(
+                      "button",
+                      {
+                        key: loc.id,
+                        onClick: () => handleSelect({ type: "location", id: loc.id }),
+                        className: `w-full text-left px-2.5 py-1.5 rounded-md truncate transition-colors ${
+                          isRouteActive("location", loc.id)
+                            ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/50 font-semibold"
+                            : "text-[#E2E8F0]/85 hover:bg-white/5"
+                        }`
+                      },
+                      loc.name
+                    )
+                  )
+                )
+            ),
+            React.createElement(
+              "div",
+              null,
+              React.createElement(
+                "button",
+                {
+                  onClick: () => setExpandedWiki((p) => ({ ...p, factions: !p.factions })),
+                  className: "w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 text-[#E2E8F0] font-semibold"
+                },
+                React.createElement(
+                  "span",
+                  { className: "flex items-center gap-2" },
+                  expandedWiki.factions ? React.createElement(Icons.ChevronDown, { className: "w-3.5 h-3.5 text-[#C79C6E]" }) : React.createElement(Icons.ChevronRight, { className: "w-3.5 h-3.5 text-[#C79C6E]" }),
+                  React.createElement(Icons.Flag, { className: "w-3.5 h-3.5 text-emerald-400" }),
+                  React.createElement("span", null, "Facções & Poderes")
+                ),
+                React.createElement("span", { className: "text-[10px] px-1.5 py-0.5 rounded bg-[#0B121C] text-[#C79C6E]" }, factions.length)
+              ),
+              expandedWiki.factions &&
+                React.createElement(
+                  "div",
+                  { className: "pl-5 space-y-0.5 mt-0.5" },
+                  factions.map((fac) =>
+                    React.createElement(
+                      "button",
+                      {
+                        key: fac.id,
+                        onClick: () => handleSelect({ type: "faction", id: fac.id }),
+                        className: `w-full text-left px-2.5 py-1.5 rounded-md truncate transition-colors ${
+                          isRouteActive("faction", fac.id)
+                            ? "bg-[#F8B700]/15 text-[#F8B700] border border-[#F8B700]/50 font-semibold"
+                            : "text-[#E2E8F0]/85 hover:bg-white/5"
+                        }`
+                      },
+                      fac.name
+                    )
+                  )
+                )
+            )
+          )
+        ),
+        React.createElement(
+          "div",
+          { className: "p-3 border-t border-[#C79C6E]/25 bg-[#0B121C]/70 text-[11px] text-[#94A3B8] flex items-center justify-between" },
+          React.createElement(
+            "span",
+            { className: "flex items-center gap-1.5" },
+            React.createElement(Icons.Crown, { className: "w-3.5 h-3.5 text-[#F8B700]" }),
+            "D&D 5.5 • Étora"
+          ),
+          React.createElement("span", { className: "text-[#C79C6E] font-semibold" }, "Nível 11")
+        )
+      );
+
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("div", { className: "hidden lg:block h-[calc(100vh-4rem)] sticky top-16" }, sidebarContent),
+        mobileOpen &&
+          React.createElement(
+            "div",
+            { className: "fixed inset-0 z-50 lg:hidden flex" },
+            React.createElement("div", { className: "fixed inset-0 bg-black/75 backdrop-blur-sm", onClick: onCloseMobile }),
+            React.createElement("div", { className: "relative z-10 h-full" }, sidebarContent)
+          )
+      );
+    }
+
+    function Infobox({ character, location, faction, canEdit, onEditCharacter }) {
+      if (character) {
+        return React.createElement(
+          "aside",
+          { className: "w-full xl:w-80 shrink-0 bnet-panel rounded-xl overflow-hidden self-start xl:sticky xl:top-20" },
+          React.createElement(
+            "div",
+            { className: "bg-gradient-to-r from-[#1c1915] via-[#272017] to-[#1c1915] border-b border-[#C79C6E]/50 px-4 py-3 text-center" },
+            React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-[#C79C6E] block" }, character.category === "pc" ? "Personagem Jogador" : "Registro de NPC / Vilão"),
+            React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700] mt-0.5" }, character.name),
+            React.createElement("p", { className: "text-xs text-[#E2E8F0]/80 italic" }, character.title)
+          ),
+          React.createElement(
+            "div",
+            { className: "p-4 bg-[#0B121C]/70 border-b border-[#C79C6E]/30 flex flex-col items-center" },
+            character.portraitUrl
+              ? React.createElement("img", { src: character.portraitUrl, alt: character.name, className: "w-44 h-44 object-cover rounded-xl border-2 border-[#C79C6E]/60 shadow-lg" })
+              : React.createElement(
+                  "div",
+                  { className: "w-36 h-36 rounded-2xl bg-gradient-to-b from-[#15171E] to-[#0B121C] border-2 border-[#C79C6E]/50 flex flex-col items-center justify-center shadow-inner" },
+                  character.category === "pc" ? React.createElement(Icons.Shield, { className: "w-14 h-14 text-[#F8B700]" }) : React.createElement(Icons.Skull, { className: "w-14 h-14 text-red-400" }),
+                  React.createElement("span", { className: "mt-2 px-2.5 py-0.5 rounded bg-[#F8B700]/10 border border-[#F8B700]/40 text-[10px] font-semibold text-[#F8B700]" }, character.badge)
+                ),
+            canEdit &&
+              onEditCharacter &&
+              React.createElement(
+                "button",
+                {
+                  onClick: onEditCharacter,
+                  className: "mt-3 w-full py-2 px-3 rounded-lg bg-[#F8B700] hover:bg-amber-400 text-[#0B121C] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow cursor-pointer"
+                },
+                React.createElement(Icons.PenLine, { className: "w-3.5 h-3.5" }),
+                "Editar Ficha & Inventário"
+              )
+          ),
+          React.createElement(
+            "div",
+            { className: "divide-y divide-[#C79C6E]/20 text-xs" },
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-3 px-4 py-2.5" },
+              React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Status"),
+              React.createElement("span", { className: "col-span-2" }, React.createElement("span", { className: `inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getStatusBadge(character.status)}` }, character.status))
+            ),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Raça"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, character.race)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Classe"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, character.characterClass)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Nível"), React.createElement("span", { className: "col-span-2 font-bold text-[#F8B700]" }, character.level)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Localização"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, character.currentLocation)),
+            character.faction && React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Facção"), React.createElement("span", { className: "col-span-2 text-[#C79C6E] font-medium" }, character.faction)),
+            React.createElement(
+              "div",
+              { className: "px-4 py-3 bg-[#0B121C]/50" },
+              React.createElement("span", { className: "block text-[10px] font-bold uppercase tracking-wider text-[#C79C6E] mb-1" }, "Destaques Mecânicos"),
+              React.createElement("p", { className: "text-[11px] text-[#E2E8F0]/90" }, character.statsHighlight)
+            )
+          )
+        );
+      }
+
+      if (location) {
+        return React.createElement(
+          "aside",
+          { className: "w-full xl:w-80 shrink-0 bnet-panel rounded-xl overflow-hidden self-start xl:sticky xl:top-20" },
+          React.createElement(
+            "div",
+            { className: "bg-gradient-to-r from-[#1c1915] via-[#272017] to-[#1c1915] border-b border-[#C79C6E]/50 px-4 py-3 text-center" },
+            React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-[#C79C6E] block" }, "Atlas de Étora • Localidade"),
+            React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700] mt-0.5" }, location.name)
+          ),
+          React.createElement(
+            "div",
+            { className: "divide-y divide-[#C79C6E]/20 text-xs" },
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Situação"), React.createElement("span", { className: "col-span-2" }, React.createElement("span", { className: `inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getStatusBadge(location.status)}` }, location.status))),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Região"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, location.region)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Categoria"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, location.type))
+          )
+        );
+      }
+
+      if (faction) {
+        return React.createElement(
+          "aside",
+          { className: "w-full xl:w-80 shrink-0 bnet-panel rounded-xl overflow-hidden self-start xl:sticky xl:top-20" },
+          React.createElement(
+            "div",
+            { className: "bg-gradient-to-r from-[#1c1915] via-[#272017] to-[#1c1915] border-b border-[#C79C6E]/50 px-4 py-3 text-center" },
+            React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-[#C79C6E] block" }, "Organização & Poder"),
+            React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700] mt-0.5" }, faction.name)
+          ),
+          React.createElement(
+            "div",
+            { className: "divide-y divide-[#C79C6E]/20 text-xs" },
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Status"), React.createElement("span", { className: "col-span-2" }, React.createElement("span", { className: `inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getStatusBadge(faction.status)}` }, faction.status))),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Natureza"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, faction.alignmentOrType)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Liderança"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, faction.leader)),
+            React.createElement("div", { className: "grid grid-cols-3 px-4 py-2.5" }, React.createElement("span", { className: "font-semibold text-[#94A3B8]" }, "Sede"), React.createElement("span", { className: "col-span-2 text-[#E2E8F0]" }, faction.headquarters))
+          )
+        );
+      }
+
+      return null;
+    }
+
+    function AuthModal({ isOpen, onClose, db, onPersistDb, onLoginToast }) {
+      const [tab, setTab] = useState("login");
+      const [loginEmail, setLoginEmail] = useState("");
+      const [loginPass, setLoginPass] = useState("");
+      const [loading, setLoading] = useState(false);
+      const [errorMsg, setErrorMsg] = useState("");
+
+      const [playerName, setPlayerName] = useState("");
+      const [regEmail, setRegEmail] = useState("");
+      const [regPass, setRegPass] = useState("");
+      const [selectedCharIds, setSelectedCharIds] = useState([]);
+      const [okMsg, setOkMsg] = useState("");
+
+      if (!isOpen) return null;
+      const playableCharacters = db.characters.filter((c) => c.category === "pc");
+
+      const toggleChar = (id) => {
+        setSelectedCharIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      };
+
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        setErrorMsg("");
+        setLoading(true);
+        try {
+          const cred = await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPass);
+          const emailLower = (cred.user.email || "").toLowerCase();
+
+          if (emailLower !== MASTER_EMAIL.toLowerCase()) {
+            const profile = (db.users || []).find((u) => u.uid === cred.user.uid || u.email.toLowerCase() === emailLower);
+            if (!profile) {
+              await signOut(auth);
+              setErrorMsg("Conta autenticada, mas sem perfil de jogador vinculado. Use a aba 'Cadastrar Jogador'.");
+              setLoading(false);
+              return;
+            }
+            if (profile.status === "pending") {
+              await signOut(auth);
+              setErrorMsg('Sua conta está com status: "Aguardando aprovação do Mestre".');
+              setLoading(false);
+              return;
+            }
+            if (profile.status === "rejected") {
+              await signOut(auth);
+              setErrorMsg("Solicitação de acesso recusada pelo Mestre da campanha.");
+              setLoading(false);
+              return;
+            }
+          }
+
+          setLoginEmail("");
+          setLoginPass("");
+          onLoginToast("Login realizado com sucesso!");
+          onClose();
+        } catch (err) {
+          setErrorMsg("E-mail ou senha inválidos no Firebase Authentication.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const handleRegister = async (e) => {
+        e.preventDefault();
+        setErrorMsg("");
+        setOkMsg("");
+        if (selectedCharIds.length === 0) {
+          setErrorMsg("Selecione pelo menos um personagem que você controla na mesa.");
+          return;
+        }
+        if (regPass.length < 6) {
+          setErrorMsg("A senha deve ter pelo menos 6 caracteres.");
+          return;
+        }
+
+        setLoading(true);
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, regEmail.trim(), regPass);
+          const newPlayer = {
+            id: `player-${cred.user.uid}`,
+            uid: cred.user.uid,
+            playerName: playerName.trim(),
+            email: regEmail.trim().toLowerCase(),
+            role: "player",
+            status: "pending",
+            assignedCharacterIds: [],
+            requestedCharacterIds: selectedCharIds,
+            createdAt: new Date().toISOString()
+          };
+
+          const updatedDb = {
+            ...db,
+            users: [...(db.users || []), newPlayer]
+          };
+          await onPersistDb(updatedDb);
+          await signOut(auth);
+
+          setPlayerName("");
+          setRegEmail("");
+          setRegPass("");
+          setSelectedCharIds([]);
+          setOkMsg('Cadastro criado no Firebase! Status atual: "Aguardando aprovação do Mestre". Assim que o Mestre aprovar sua conta no painel dele, você poderá entrar e editar sua ficha.');
+        } catch (err) {
+          if (err.code === "auth/email-already-in-use") {
+            setErrorMsg("Este e-mail já está cadastrado.");
+          } else {
+            setErrorMsg("Erro ao criar conta: " + (err.message || "verifique os dados."));
+          }
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      return React.createElement(
+        "div",
+        { className: "fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" },
+        React.createElement(
+          "div",
+          { className: "bnet-panel rounded-2xl max-w-lg w-full p-6 relative border border-[#C79C6E]/60" },
+          React.createElement(
+            "button",
+            { onClick: onClose, className: "absolute top-4 right-4 p-2 rounded-lg bg-[#0B121C] hover:bg-white/10 text-[#94A3B8] hover:text-white cursor-pointer" },
+            React.createElement(Icons.X, { className: "w-4 h-4" })
+          ),
+          React.createElement(
+            "div",
+            { className: "flex gap-2 mb-6 pr-8" },
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => { setTab("login"); setErrorMsg(""); setOkMsg(""); },
+                className: `flex-1 py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer ${tab === "login" ? "bg-[#F8B700] text-[#0B121C]" : "bg-[#0B121C] text-[#94A3B8] border border-[#C79C6E]/30"}`
+              },
+              "Entrar (Mestre ou Jogador)"
+            ),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => { setTab("register"); setErrorMsg(""); setOkMsg(""); },
+                className: `flex-1 py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer ${tab === "register" ? "bg-[#F8B700] text-[#0B121C]" : "bg-[#0B121C] text-[#94A3B8] border border-[#C79C6E]/30"}`
+              },
+              "Cadastrar Jogador"
+            )
+          ),
+          tab === "login"
+            ? React.createElement(
+                "form",
+                { onSubmit: handleLogin, className: "space-y-4" },
+                React.createElement("h3", { className: "font-cinzel text-xl font-bold text-[#F8B700]" }, "Portal de Acesso de Étora"),
+                React.createElement(
+                  "div",
+                  null,
+                  React.createElement("label", { className: "block text-xs font-semibold mb-1" }, "E-mail"),
+                  React.createElement("input", {
+                    type: "email",
+                    required: true,
+                    value: loginEmail,
+                    onChange: (e) => setLoginEmail(e.target.value),
+                    placeholder: "seu@email.com",
+                    className: "w-full px-3.5 py-2.5 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-sm text-[#E2E8F0]"
+                  })
+                ),
+                React.createElement(
+                  "div",
+                  null,
+                  React.createElement("label", { className: "block text-xs font-semibold mb-1" }, "Senha"),
+                  React.createElement("input", {
+                    type: "password",
+                    required: true,
+                    value: loginPass,
+                    onChange: (e) => setLoginPass(e.target.value),
+                    placeholder: "••••••••",
+                    className: "w-full px-3.5 py-2.5 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-sm text-[#E2E8F0]"
+                  })
+                ),
+                errorMsg && React.createElement("div", { className: "p-3 rounded-xl bg-red-950/70 border border-red-500/50 text-xs text-red-200" }, errorMsg),
+                React.createElement(
+                  "button",
+                  {
+                    type: "submit",
+                    disabled: loading,
+                    className: "w-full py-2.5 rounded-xl bg-[#F8B700] hover:bg-amber-400 text-[#0B121C] font-bold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                  },
+                  loading ? "Autenticando..." : "Acessar Campanha"
+                )
+              )
+            : React.createElement(
+                "form",
+                { onSubmit: handleRegister, className: "space-y-3.5" },
+                React.createElement("h3", { className: "font-cinzel text-xl font-bold text-[#F8B700]" }, "Solicitar Acesso de Jogador"),
+                React.createElement(
+                  "div",
+                  { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+                  React.createElement(
+                    "div",
+                    null,
+                    React.createElement("label", { className: "block text-xs font-semibold mb-1" }, "Nome do Jogador"),
+                    React.createElement("input", {
+                      type: "text",
+                      required: true,
+                      value: playerName,
+                      onChange: (e) => setPlayerName(e.target.value),
+                      placeholder: "Seu nome",
+                      className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-xs text-[#E2E8F0]"
+                    })
+                  ),
+                  React.createElement(
+                    "div",
+                    null,
+                    React.createElement("label", { className: "block text-xs font-semibold mb-1" }, "E-mail"),
+                    React.createElement("input", {
+                      type: "email",
+                      required: true,
+                      value: regEmail,
+                      onChange: (e) => setRegEmail(e.target.value),
+                      placeholder: "jogador@email.com",
+                      className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-xs text-[#E2E8F0]"
+                    })
+                  )
+                ),
+                React.createElement(
+                  "div",
+                  null,
+                  React.createElement("label", { className: "block text-xs font-semibold mb-1" }, "Senha (mínimo 6 caracteres)"),
+                  React.createElement("input", {
+                    type: "password",
+                    required: true,
+                    minLength: 6,
+                    value: regPass,
+                    onChange: (e) => setRegPass(e.target.value),
+                    placeholder: "Crie uma senha",
+                    className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-xs text-[#E2E8F0]"
+                  })
+                ),
+                React.createElement(
+                  "div",
+                  null,
+                  React.createElement("label", { className: "block text-xs font-semibold text-[#F8B700] mb-1.5" }, "Selecione qual(is) personagem(ns) você controla:"),
+                  React.createElement(
+                    "div",
+                    { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto" },
+                    playableCharacters.map((char) => {
+                      const checked = selectedCharIds.includes(char.id);
+                      return React.createElement(
+                        "button",
+                        {
+                          type: "button",
+                          key: char.id,
+                          onClick: () => toggleChar(char.id),
+                          className: `p-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
+                            checked ? "bg-[#F8B700]/15 border-[#F8B700] text-[#F8B700]" : "bg-[#0B121C] border-[#C79C6E]/30 text-[#E2E8F0]"
+                          }`
+                        },
+                        React.createElement("span", { className: "text-xs font-bold truncate" }, char.name),
+                        React.createElement("span", { className: "text-xs font-bold" }, checked ? "✓" : "+")
+                      );
+                    })
+                  )
+                ),
+                errorMsg && React.createElement("div", { className: "p-3 rounded-xl bg-red-950/70 border border-red-500/50 text-xs text-red-200" }, errorMsg),
+                okMsg && React.createElement("div", { className: "p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/50 text-xs text-emerald-200" }, okMsg),
+                React.createElement(
+                  "button",
+                  {
+                    type: "submit",
+                    disabled: loading,
+                    className: "w-full py-2.5 rounded-xl bg-[#F8B700] hover:bg-amber-400 text-[#0B121C] font-bold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                  },
+                  loading ? "Cadastrando..." : "Enviar Solicitação ao Mestre"
+                )
+              )
+        )
+      );
+    }
+
+    function CharacterEditorModal({ character, currentUser, db, onClose, onPersistDb, onToast }) {
+      const [title, setTitle] = useState(character.title);
+      const [level, setLevel] = useState(character.level);
+      const [currentLocation, setCurrentLocation] = useState(character.currentLocation);
+      const [status, setStatus] = useState(character.status);
+      const [portraitUrl, setPortraitUrl] = useState(character.portraitUrl || "");
+      const [description, setDescription] = useState(character.description);
+      const [history, setHistory] = useState(character.history);
+      const [inventoryText, setInventoryText] = useState(character.inventory.join("\n"));
+      const [goalsText, setGoalsText] = useState(character.goals.join("\n"));
+      const [notes, setNotes] = useState(character.notes);
+      const [changeSummary, setChangeSummary] = useState("");
+      const [saving, setSaving] = useState(false);
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        const proposedChanges = {
+          title: title.trim(),
+          level: level.trim(),
+          currentLocation: currentLocation.trim(),
+          status,
+          portraitUrl: portraitUrl.trim() || null,
+          description: description.trim(),
+          history: history.trim(),
+          inventory: inventoryText.split("\n").map((i) => i.trim()).filter(Boolean),
+          goals: goalsText.split("\n").map((g) => g.trim()).filter(Boolean),
+          notes: notes.trim()
+        };
+
+        if (currentUser.role === "master" || !db.settings.requireApprovalForEdits) {
+          const updatedDb = {
+            ...db,
+            characters: db.characters.map((c) => (c.id === character.id ? { ...c, ...proposedChanges } : c))
+          };
+          await onPersistDb(updatedDb);
+          onToast(`Ficha de ${character.name} salva na nuvem com sucesso!`);
+        } else {
+          const pendingItem = {
+            id: `edit-${Date.now()}`,
+            playerId: currentUser.id,
+            playerName: currentUser.playerName,
+            characterId: character.id,
+            characterName: character.name,
+            submittedAt: new Date().toISOString(),
+            status: "pending",
+            proposedChanges,
+            changeSummary: changeSummary || "Atualização na ficha, inventário ou anotações."
+          };
+          const updatedDb = {
+            ...db,
+            pendingEdits: [pendingItem, ...(db.pendingEdits || [])]
+          };
+          await onPersistDb(updatedDb);
+          onToast(`Alterações enviadas para a fila de aprovação do Mestre!`);
+        }
+        setSaving(false);
+        onClose();
+      };
+
+      return React.createElement(
+        "div",
+        { className: "fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" },
+        React.createElement(
+          "div",
+          { className: "bnet-panel rounded-2xl max-w-2xl w-full p-6 relative border border-[#C79C6E]/60 my-8" },
+          React.createElement(
+            "button",
+            { onClick: onClose, className: "absolute top-4 right-4 p-2 rounded-lg bg-[#0B121C] hover:bg-white/10 text-[#94A3B8] hover:text-white cursor-pointer" },
+            React.createElement(Icons.X, { className: "w-4 h-4" })
+          ),
+          React.createElement("h3", { className: "font-cinzel text-2xl font-bold text-[#F8B700] mb-4" }, "Editar Ficha: ", character.name),
+          React.createElement(
+            "form",
+            { onSubmit: handleSubmit, className: "space-y-4 text-xs" },
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" },
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Título / Epíteto"), React.createElement("input", { type: "text", value: title, onChange: (e) => setTitle(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Nível"), React.createElement("input", { type: "text", value: level, onChange: (e) => setLevel(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement(
+                "div",
+                null,
+                React.createElement("label", { className: "block font-semibold mb-1" }, "Status"),
+                React.createElement(
+                  "select",
+                  { value: status, onChange: (e) => setStatus(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" },
+                  React.createElement("option", { value: "Vivo" }, "Vivo"),
+                  React.createElement("option", { value: "Morto" }, "Morto"),
+                  React.createElement("option", { value: "Desaparecido" }, "Desaparecido"),
+                  React.createElement("option", { value: "Ativo" }, "Ativo")
+                )
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Localização Atual"), React.createElement("input", { type: "text", value: currentLocation, onChange: (e) => setCurrentLocation(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "URL da Imagem / Retrato (GitHub Raw)"), React.createElement("input", { type: "url", value: portraitUrl, onChange: (e) => setPortraitUrl(e.target.value), placeholder: "https://raw.githubusercontent.com/...", className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }))
+            ),
+            React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Resumo & Perfil"), React.createElement("textarea", { rows: 2, value: description, onChange: (e) => setDescription(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+            React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "História & Crônicas"), React.createElement("textarea", { rows: 3, value: history, onChange: (e) => setHistory(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold text-[#F8B700] mb-1" }, "Inventário (1 por linha)"), React.createElement("textarea", { rows: 4, value: inventoryText, onChange: (e) => setInventoryText(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold text-[#F8B700] mb-1" }, "Objetivos (1 por linha)"), React.createElement("textarea", { rows: 4, value: goalsText, onChange: (e) => setGoalsText(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }))
+            ),
+            React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Anotações"), React.createElement("textarea", { rows: 2, value: notes, onChange: (e) => setNotes(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+            currentUser.role === "player" &&
+              db.settings.requireApprovalForEdits &&
+              React.createElement(
+                "div",
+                null,
+                React.createElement("label", { className: "block font-semibold text-amber-300 mb-1" }, "Resumo do que foi alterado (para o Mestre revisar)"),
+                React.createElement("input", { type: "text", required: true, value: changeSummary, onChange: (e) => setChangeSummary(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-amber-500/50" })
+              ),
+            React.createElement(
+              "div",
+              { className: "flex justify-end gap-2 pt-2" },
+              React.createElement("button", { type: "button", onClick: onClose, className: "px-4 py-2 rounded-xl bg-[#0B121C] text-[#94A3B8] border border-[#C79C6E]/30 cursor-pointer" }, "Cancelar"),
+              React.createElement("button", { type: "submit", disabled: saving, className: "px-5 py-2 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold cursor-pointer" }, saving ? "Salvando..." : "Salvar no Firebase")
+            )
+          )
+        )
+      );
+    }
+
+    function MasterPanel({ db, onPersistDb, onNotify }) {
+      const [activeTab, setActiveTab] = useState("approvals");
+      const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+      const [yearLabel, setYearLabel] = useState("2026 • Ato III: O Cerco de Tarvares");
+      const [numberLabel, setNumberLabel] = useState(`Sessão 0${db.sessions.length + 1}`);
+      const [date, setDate] = useState("01/12/2026");
+      const [dateBadge, setDateBadge] = useState("Reg. 01/12 • Batalha no Salão do Trono");
+      const [title, setTitle] = useState("");
+      const [arc, setArc] = useState("Arco IV — O Portal de Abismal");
+      const [accent, setAccent] = useState("crimson");
+      const [summary, setSummary] = useState("");
+      const [highlightsText, setHighlightsText] = useState("");
+      const [combatsText, setCombatsText] = useState("");
+      const [lootText, setLootText] = useState("");
+      const [hook, setHook] = useState("");
+
+      const [charName, setCharName] = useState("");
+      const [charCategory, setCharCategory] = useState("npc");
+      const [charTitle, setCharTitle] = useState("");
+      const [charRace, setCharRace] = useState("");
+      const [charClass, setCharClass] = useState("");
+      const [charLevel, setCharLevel] = useState("11");
+      const [charLocation, setCharLocation] = useState("Tarvares");
+      const [charStatus, setCharStatus] = useState("Vivo");
+      const [charDesc, setCharDesc] = useState("");
+
+      const [locName, setLocName] = useState("");
+      const [locRegion, setLocRegion] = useState("");
+      const [locType, setLocType] = useState("Cidade / Fortaleza");
+      const [locStatus, setLocStatus] = useState("Ativo");
+      const [locSummary, setLocSummary] = useState("");
+      const [locDetails, setLocDetails] = useState("");
+
+      const pendingPlayers = (db.users || []).filter((u) => u.role === "player" && u.status === "pending");
+      const approvedPlayers = (db.users || []).filter((u) => u.role === "player" && u.status === "approved");
+      const pendingEdits = (db.pendingEdits || []).filter((e) => e.status === "pending");
+      const totalPendingCount = pendingPlayers.length + pendingEdits.length;
+
+      const handlePlayerDecision = async (playerId, decision) => {
+        const updatedUsers = (db.users || []).map((u) =>
+          u.id === playerId
+            ? { ...u, status: decision, assignedCharacterIds: decision === "approved" ? [...u.requestedCharacterIds] : [] }
+            : u
+        );
+        await onPersistDb({ ...db, users: updatedUsers });
+        onNotify(decision === "approved" ? "Jogador aprovado no Firebase!" : "Solicitação rejeitada.");
+      };
+
+      const togglePlayerCharacterLink = async (playerId, characterId) => {
+        const updatedUsers = (db.users || []).map((u) => {
+          if (u.id !== playerId) return u;
+          const has = u.assignedCharacterIds.includes(characterId);
+          return {
+            ...u,
+            assignedCharacterIds: has ? u.assignedCharacterIds.filter((id) => id !== characterId) : [...u.assignedCharacterIds, characterId]
+          };
+        });
+        await onPersistDb({ ...db, users: updatedUsers });
+      };
+
+      const handleEditDecision = async (editId, decision) => {
+        const targetEdit = (db.pendingEdits || []).find((e) => e.id === editId);
+        if (!targetEdit) return;
+        let updatedCharacters = db.characters;
+        if (decision === "approved") {
+          updatedCharacters = db.characters.map((c) => (c.id === targetEdit.characterId ? { ...c, ...targetEdit.proposedChanges } : c));
+        }
+        const updatedEdits = (db.pendingEdits || []).map((e) => (e.id === editId ? { ...e, status: decision } : e));
+        await onPersistDb({ ...db, characters: updatedCharacters, pendingEdits: updatedEdits });
+        onNotify(decision === "approved" ? `Alteração em ${targetEdit.characterName} publicada!` : "Alteração rejeitada.");
+      };
+
+      const toggleEditPolicy = async () => {
+        const nextPolicy = !db.settings.requireApprovalForEdits;
+        await onPersistDb({ ...db, settings: { ...db.settings, requireApprovalForEdits: nextPolicy } });
+        onNotify(nextPolicy ? "Modo: Edições exigem aprovação do Mestre." : "Modo: Edição direta liberada para jogadores aprovados.");
+      };
+
+      const handleCreateSession = async (e) => {
+        e.preventDefault();
+        const newSession = {
+          id: `s-${Date.now()}`,
+          campaignId: db.campaigns[0]?.id || "camp-marcados",
+          yearLabel: yearLabel.trim(),
+          sessionNumber: db.sessions.length + 1,
+          numberLabel: numberLabel.trim(),
+          date: date.trim(),
+          dateBadge: dateBadge.trim(),
+          title: title.trim(),
+          arc: arc.trim(),
+          accent,
+          summary: summary.trim(),
+          highlights: highlightsText.split("\n").map((l) => l.trim()).filter(Boolean),
+          combats: combatsText.split("\n").map((l) => l.trim()).filter(Boolean),
+          lootAndEffects: lootText.split("\n").map((l) => l.trim()).filter(Boolean),
+          hook: hook.trim()
+        };
+        if (newSession.combats.length === 0) newSession.combats = ["Sessão focada em exploração e narrativa."];
+        if (newSession.lootAndEffects.length === 0) newSession.lootAndEffects = ["Avanço na campanha principal."];
+
+        const nextDb = { ...db, sessions: [...db.sessions, newSession] };
+        await onPersistDb(nextDb);
+        setTitle("");
+        setSummary("");
+        setHighlightsText("");
+        setCombatsText("");
+        setLootText("");
+        setHook("");
+        setNumberLabel(`Sessão 0${nextDb.sessions.length + 1}`);
+        onNotify(`"${newSession.numberLabel} — ${newSession.title}" salva no Firebase!`);
+      };
+
+      const handleDeleteSession = async (sessionId) => {
+        await onPersistDb({ ...db, sessions: db.sessions.filter((s) => s.id !== sessionId) });
+        setConfirmDeleteId(null);
+        onNotify("Sessão removida.");
+      };
+
+      const handleCreateCharacter = async (e) => {
+        e.preventDefault();
+        const newChar = {
+          id: `char-${Date.now()}`,
+          name: charName.trim(),
+          category: charCategory,
+          title: charTitle.trim() || "Figura de Étora",
+          race: charRace.trim() || "Desconhecida",
+          characterClass: charClass.trim() || "Aventureiro",
+          level: charLevel.trim() || "11",
+          currentLocation: charLocation.trim() || "Tarvares",
+          status: charStatus,
+          badge: charCategory === "pc" ? "Os Marcados" : "NPC de Campanha",
+          badgeColor: charCategory === "pc" ? "gold" : "arcane",
+          description: charDesc.trim(),
+          history: charDesc.trim(),
+          inventory: [],
+          notes: "",
+          goals: ["Participar dos eventos atuais em Étora."],
+          statsHighlight: `${charRace || "Étora"} • ${charClass || "Aventureiro"}`
+        };
+        await onPersistDb({ ...db, characters: [...db.characters, newChar] });
+        setCharName("");
+        setCharTitle("");
+        setCharRace("");
+        setCharClass("");
+        setCharDesc("");
+        onNotify(`${newChar.name} salvo no Firebase!`);
+      };
+
+      const handleCreateLocation = async (e) => {
+        e.preventDefault();
+        const newLoc = {
+          id: `loc-${Date.now()}`,
+          name: locName.trim(),
+          region: locRegion.trim() || "Étora",
+          type: locType.trim(),
+          status: locStatus,
+          statusColor: "gold",
+          summary: locSummary.trim(),
+          details: locDetails.trim() || locSummary.trim(),
+          notableNpcs: []
+        };
+        await onPersistDb({ ...db, locations: [...db.locations, newLoc] });
+        setLocName("");
+        setLocRegion("");
+        setLocSummary("");
+        setLocDetails("");
+        onNotify(`Local "${newLoc.name}" salvo no Firebase!`);
+      };
+
+      const handleDownloadBackup = () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `cronicas-dos-marcados-firebase-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        onNotify("Backup JSON baixado!");
+      };
+
+      const handleImportBackup = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed.campaigns || !parsed.sessions || !parsed.characters) throw new Error("JSON inválido.");
+            await onPersistDb(parsed);
+            onNotify("Backup JSON restaurado diretamente no Firebase!");
+          } catch (err) {
+            onNotify("Erro ao importar JSON: " + err.message);
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      return React.createElement(
+        "div",
+        { className: "space-y-6" },
+        React.createElement(
+          "div",
+          { className: "bnet-panel rounded-2xl p-6 border border-[#F8B700]/50 flex flex-col md:flex-row md:items-center justify-between gap-4" },
+          React.createElement(
+            "div",
+            null,
+            React.createElement("div", { className: "text-[10px] font-bold uppercase tracking-widest text-[#F8B700] mb-1" }, "Modo Administrador • Conectado ao Firebase"),
+            React.createElement("h2", { className: "font-cinzel text-2xl sm:text-3xl font-bold text-[#F8B700]" }, "Painel do Mestre de Étora")
+          ),
+          React.createElement(
+            "div",
+            { className: "p-3.5 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 flex items-center justify-between gap-4" },
+            React.createElement(
+              "div",
+              null,
+              React.createElement("div", { className: "text-xs font-bold text-[#E2E8F0]" }, "Revisão de Fichas"),
+              React.createElement("div", { className: "text-[11px] text-[#94A3B8]" }, db.settings.requireApprovalForEdits ? "Exigir aprovação do Mestre" : "Edição direta liberada")
+            ),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: toggleEditPolicy,
+                className: "px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 cursor-pointer"
+              },
+              "Alternar"
+            )
+          )
+        ),
+        React.createElement(
+          "div",
+          { className: "flex flex-wrap gap-2" },
+          React.createElement(
+            "button",
+            {
+              onClick: () => setActiveTab("approvals"),
+              className: `px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer ${activeTab === "approvals" ? "bg-[#F8B700] text-[#0B121C]" : "bnet-panel text-[#E2E8F0]"}`
+            },
+            "Fila de Aprovações",
+            totalPendingCount > 0 && React.createElement("span", { className: "px-2 py-0.5 rounded-full text-[10px] bg-red-600 text-white" }, totalPendingCount)
+          ),
+          React.createElement(
+            "button",
+            {
+              onClick: () => setActiveTab("sessions"),
+              className: `px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${activeTab === "sessions" ? "bg-[#F8B700] text-[#0B121C]" : "bnet-panel text-[#E2E8F0]"}`
+            },
+            "Gerenciar Sessões (", db.sessions.length, ")"
+          ),
+          React.createElement(
+            "button",
+            {
+              onClick: () => setActiveTab("wiki"),
+              className: `px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${activeTab === "wiki" ? "bg-[#F8B700] text-[#0B121C]" : "bnet-panel text-[#E2E8F0]"}`
+            },
+            "Adicionar Personagem / Local"
+          ),
+          React.createElement(
+            "button",
+            {
+              onClick: () => setActiveTab("backup"),
+              className: `px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${activeTab === "backup" ? "bg-[#F8B700] text-[#0B121C]" : "bnet-panel text-[#E2E8F0]"}`
+            },
+            "Backup JSON"
+          )
+        ),
+        activeTab === "approvals" &&
+          React.createElement(
+            "div",
+            { className: "space-y-6" },
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 space-y-4" },
+              React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Solicitações de Cadastro de Jogadores (", pendingPlayers.length, ")"),
+              pendingPlayers.length === 0
+                ? React.createElement("p", { className: "text-xs text-[#94A3B8]" }, "Nenhuma solicitação pendente.")
+                : pendingPlayers.map((player) => {
+                    const names = (player.requestedCharacterIds || [])
+                      .map((id) => db.characters.find((c) => c.id === id)?.name || id)
+                      .join(", ");
+                    return React.createElement(
+                      "div",
+                      { key: player.id, className: "p-4 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4" },
+                      React.createElement(
+                        "div",
+                        null,
+                        React.createElement("div", { className: "font-bold text-sm" }, player.playerName, " (", player.email, ")"),
+                        React.createElement("div", { className: "text-xs text-[#F8B700]" }, "Personagem(ns): ", names)
+                      ),
+                      React.createElement(
+                        "div",
+                        { className: "flex gap-2" },
+                        React.createElement("button", { onClick: () => handlePlayerDecision(player.id, "approved"), className: "px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs cursor-pointer" }, "Aprovar"),
+                        React.createElement("button", { onClick: () => handlePlayerDecision(player.id, "rejected"), className: "px-3.5 py-2 rounded-lg bg-red-900 text-red-100 font-bold text-xs cursor-pointer" }, "Rejeitar")
+                      )
+                    );
+                  })
+            ),
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 space-y-4" },
+              React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Alterações Pendentes nas Fichas (", pendingEdits.length, ")"),
+              pendingEdits.length === 0
+                ? React.createElement("p", { className: "text-xs text-[#94A3B8]" }, "Nenhuma edição pendente.")
+                : pendingEdits.map((edit) =>
+                    React.createElement(
+                      "div",
+                      { key: edit.id, className: "p-4 rounded-xl bg-[#0B121C] border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4" },
+                      React.createElement(
+                        "div",
+                        null,
+                        React.createElement("div", { className: "font-bold text-xs text-[#F8B700]" }, edit.characterName, " — por ", edit.playerName),
+                        React.createElement("p", { className: "text-xs text-[#E2E8F0] mt-1" }, edit.changeSummary)
+                      ),
+                      React.createElement(
+                        "div",
+                        { className: "flex gap-2" },
+                        React.createElement("button", { onClick: () => handleEditDecision(edit.id, "approved"), className: "px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs cursor-pointer" }, "Aprovar"),
+                        React.createElement("button", { onClick: () => handleEditDecision(edit.id, "rejected"), className: "px-3.5 py-2 rounded-lg bg-red-900 text-red-100 font-bold text-xs cursor-pointer" }, "Rejeitar")
+                      )
+                    )
+                  )
+            ),
+            approvedPlayers.length > 0 &&
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 space-y-4" },
+                React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Jogadores Aprovados & Vínculos"),
+                approvedPlayers.map((player) =>
+                  React.createElement(
+                    "div",
+                    { key: player.id, className: "p-4 rounded-xl bg-[#0B121C] border border-[#C79C6E]/30 space-y-2" },
+                    React.createElement("div", { className: "text-xs font-bold" }, player.playerName, " (", player.email, ")"),
+                    React.createElement(
+                      "div",
+                      { className: "flex flex-wrap gap-2" },
+                      db.characters
+                        .filter((c) => c.category === "pc")
+                        .map((pc) => {
+                          const linked = (player.assignedCharacterIds || []).includes(pc.id);
+                          return React.createElement(
+                            "button",
+                            {
+                              key: pc.id,
+                              type: "button",
+                              onClick: () => togglePlayerCharacterLink(player.id, pc.id),
+                              className: `px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${linked ? "bg-[#F8B700]/20 border-[#F8B700] text-[#F8B700]" : "bg-[#15171E] border-[#C79C6E]/25 text-[#94A3B8]"}`
+                            },
+                            linked ? "✓ " : "+ ",
+                            pc.name
+                          );
+                        })
+                    )
+                  )
+                )
+              )
+          ),
+        activeTab === "sessions" &&
+          React.createElement(
+            "div",
+            { className: "space-y-6" },
+            React.createElement(
+              "form",
+              { onSubmit: handleCreateSession, className: "bnet-panel rounded-2xl p-6 space-y-4 text-xs" },
+              React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Publicar Nova Sessão no Firebase"),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" },
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Ano / Ato"), React.createElement("input", { type: "text", required: true, value: yearLabel, onChange: (e) => setYearLabel(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Número"), React.createElement("input", { type: "text", required: true, value: numberLabel, onChange: (e) => setNumberLabel(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Data"), React.createElement("input", { type: "text", required: true, value: date, onChange: (e) => setDate(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }))
+              ),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" },
+                React.createElement("div", { className: "sm:col-span-2" }, React.createElement("label", { className: "block font-semibold mb-1" }, "Título da Sessão"), React.createElement("input", { type: "text", required: true, value: title, onChange: (e) => setTitle(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+                React.createElement(
+                  "div",
+                  null,
+                  React.createElement("label", { className: "block font-semibold mb-1" }, "Tema"),
+                  React.createElement(
+                    "select",
+                    { value: accent, onChange: (e) => setAccent(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" },
+                    React.createElement("option", { value: "crimson" }, "Carmesim"),
+                    React.createElement("option", { value: "gold" }, "Dourado"),
+                    React.createElement("option", { value: "arcane" }, "Azul Arcano"),
+                    React.createElement("option", { value: "profane" }, "Verde Profano")
+                  )
+                )
+              ),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Arco"), React.createElement("input", { type: "text", required: true, value: arc, onChange: (e) => setArc(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Etiqueta"), React.createElement("input", { type: "text", required: true, value: dateBadge, onChange: (e) => setDateBadge(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }))
+              ),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Resumo"), React.createElement("textarea", { rows: 2, required: true, value: summary, onChange: (e) => setSummary(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold mb-1" }, "Acontecimentos (1 por linha)"), React.createElement("textarea", { rows: 4, required: true, value: highlightsText, onChange: (e) => setHighlightsText(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold text-red-400 mb-1" }, "Combates (1 por linha)"), React.createElement("textarea", { rows: 2, value: combatsText, onChange: (e) => setCombatsText(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-red-500/30" })),
+                React.createElement("div", null, React.createElement("label", { className: "block font-semibold text-sky-400 mb-1" }, "Itens & Efeitos (1 por linha)"), React.createElement("textarea", { rows: 2, value: lootText, onChange: (e) => setLootText(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-sky-500/30" }))
+              ),
+              React.createElement("div", null, React.createElement("label", { className: "block font-semibold text-[#F8B700] mb-1" }, "Gancho Próxima Sessão"), React.createElement("input", { type: "text", required: true, value: hook, onChange: (e) => setHook(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })),
+              React.createElement("button", { type: "submit", className: "px-5 py-2.5 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold cursor-pointer" }, "+ Publicar Sessão")
+            ),
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+              React.createElement("h4", { className: "font-cinzel text-base font-bold text-[#F8B700]" }, "Sessões Publicadas"),
+              db.sessions.map((s) =>
+                React.createElement(
+                  "div",
+                  { key: s.id, className: "p-3 rounded-xl bg-[#0B121C] border border-[#C79C6E]/30 flex items-center justify-between gap-3 text-xs" },
+                  React.createElement("div", null, React.createElement("strong", { className: "text-[#F8B700]" }, s.numberLabel), " • ", s.title),
+                  confirmDeleteId === s.id
+                    ? React.createElement(
+                        "div",
+                        { className: "flex gap-1.5" },
+                        React.createElement("button", { type: "button", onClick: () => handleDeleteSession(s.id), className: "px-2.5 py-1 rounded bg-red-600 text-white font-bold cursor-pointer" }, "Confirmar"),
+                        React.createElement("button", { type: "button", onClick: () => setConfirmDeleteId(null), className: "px-2 py-1 rounded bg-slate-800 text-slate-300 cursor-pointer" }, "Cancelar")
+                      )
+                    : React.createElement("button", { type: "button", onClick: () => setConfirmDeleteId(s.id), className: "p-1.5 rounded bg-red-950/60 text-red-300 cursor-pointer" }, "Excluir")
+                )
+              )
+            )
+          ),
+        activeTab === "wiki" &&
+          React.createElement(
+            "div",
+            { className: "grid grid-cols-1 lg:grid-cols-2 gap-6" },
+            React.createElement(
+              "form",
+              { onSubmit: handleCreateCharacter, className: "bnet-panel rounded-2xl p-6 space-y-3 text-xs" },
+              React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Novo Personagem ou NPC"),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-2 gap-2" },
+                React.createElement("input", { type: "text", required: true, placeholder: "Nome", value: charName, onChange: (e) => setCharName(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+                React.createElement(
+                  "select",
+                  { value: charCategory, onChange: (e) => setCharCategory(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" },
+                  React.createElement("option", { value: "npc" }, "NPC / Vilão"),
+                  React.createElement("option", { value: "pc" }, "Personagem Jogador")
+                )
+              ),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-2 gap-2" },
+                React.createElement("input", { type: "text", placeholder: "Raça", value: charRace, onChange: (e) => setCharRace(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+                React.createElement("input", { type: "text", placeholder: "Classe / Papel", value: charClass, onChange: (e) => setCharClass(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" })
+              ),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-3 gap-2" },
+                React.createElement("input", { type: "text", placeholder: "Nível", value: charLevel, onChange: (e) => setCharLevel(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+                React.createElement("input", { type: "text", placeholder: "Local", value: charLocation, onChange: (e) => setCharLocation(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+                React.createElement(
+                  "select",
+                  { value: charStatus, onChange: (e) => setCharStatus(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" },
+                  React.createElement("option", { value: "Vivo" }, "Vivo"),
+                  React.createElement("option", { value: "Morto" }, "Morto"),
+                  React.createElement("option", { value: "Desaparecido" }, "Desaparecido")
+                )
+              ),
+              React.createElement("input", { type: "text", placeholder: "Título", value: charTitle, onChange: (e) => setCharTitle(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement("textarea", { rows: 3, required: true, placeholder: "Descrição & Lore", value: charDesc, onChange: (e) => setCharDesc(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement("button", { type: "submit", className: "w-full py-2.5 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold cursor-pointer" }, "+ Salvar Personagem")
+            ),
+            React.createElement(
+              "form",
+              { onSubmit: handleCreateLocation, className: "bnet-panel rounded-2xl p-6 space-y-3 text-xs" },
+              React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Novo Local no Atlas"),
+              React.createElement("input", { type: "text", required: true, placeholder: "Nome do Local", value: locName, onChange: (e) => setLocName(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-2 gap-2" },
+                React.createElement("input", { type: "text", required: true, placeholder: "Região", value: locRegion, onChange: (e) => setLocRegion(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+                React.createElement(
+                  "select",
+                  { value: locStatus, onChange: (e) => setLocStatus(e.target.value), className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" },
+                  React.createElement("option", { value: "Ativo" }, "Ativo"),
+                  React.createElement("option", { value: "Sob Cerco" }, "Sob Cerco"),
+                  React.createElement("option", { value: "Soterrado" }, "Soterrado"),
+                  React.createElement("option", { value: "Destruído" }, "Destruído")
+                )
+              ),
+              React.createElement("input", { type: "text", placeholder: "Tipo", value: locType, onChange: (e) => setLocType(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement("textarea", { rows: 2, required: true, placeholder: "Resumo", value: locSummary, onChange: (e) => setLocSummary(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement("textarea", { rows: 3, placeholder: "Detalhes", value: locDetails, onChange: (e) => setLocDetails(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40" }),
+              React.createElement("button", { type: "submit", className: "w-full py-2.5 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold cursor-pointer" }, "+ Salvar Local")
+            )
+          ),
+        activeTab === "backup" &&
+          React.createElement(
+            "div",
+            { className: "bnet-panel rounded-2xl p-6 space-y-4" },
+            React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Exportar / Restaurar Backup (.JSON)"),
+            React.createElement(
+              "div",
+              { className: "flex flex-wrap gap-3" },
+              React.createElement("button", { type: "button", onClick: handleDownloadBackup, className: "px-4 py-2.5 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold text-xs cursor-pointer" }, "Baixar Backup (.JSON)"),
+              React.createElement(
+                "label",
+                { className: "px-4 py-2.5 rounded-xl bg-[#0B121C] text-[#E2E8F0] border border-[#C79C6E]/50 font-bold text-xs cursor-pointer" },
+                "Importar Backup (.JSON)",
+                React.createElement("input", { type: "file", accept: ".json,application/json", onChange: handleImportBackup, className: "hidden" })
+              )
+            )
+          )
+      );
+    }
+
+    function App() {
+      const [db, setDb] = useState(INITIAL_CAMPAIGN_DATA);
+      const [dbSynced, setDbSynced] = useState(false);
+      const [firebaseUser, setFirebaseUser] = useState(null);
+      const [activeRoute, setActiveRoute] = useState({ type: "overview" });
+      const [searchQuery, setSearchQuery] = useState("");
+      const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+      const [authModalOpen, setAuthModalOpen] = useState(false);
+      const [editingCharacter, setEditingCharacter] = useState(null);
+      const [toastMessage, setToastMessage] = useState(null);
+
+      const showToast = (msg) => setToastMessage(msg);
+
+      useEffect(() => {
+        if (!toastMessage) return;
+        const t = setTimeout(() => setToastMessage(null), 6000);
+        return () => clearTimeout(t);
+      }, [toastMessage]);
+
+      // Sincronização em tempo real com Firestore
+      useEffect(() => {
+        let unsubscribe = () => {};
+        (async () => {
+          try {
+            const snap = await getDoc(CAMPAIGN_DOC_REF);
+            if (!snap.exists()) {
+              await setDoc(CAMPAIGN_DOC_REF, INITIAL_CAMPAIGN_DATA);
+            }
+          } catch (err) {
+            console.error("Aviso inicialização Firestore:", err);
+          }
+
+          unsubscribe = onSnapshot(
+            CAMPAIGN_DOC_REF,
+            (docSnap) => {
+              if (docSnap.exists()) {
+                const data = docSnap.data();
+                setDb({
+                  ...INITIAL_CAMPAIGN_DATA,
+                  ...data,
+                  settings: { ...INITIAL_CAMPAIGN_DATA.settings, ...(data.settings || {}) }
+                });
+                setDbSynced(true);
+              }
+            },
+            (err) => {
+              console.error("Erro no listener Firestore:", err);
+              showToast("Erro de leitura no Firestore. Verifique as regras do banco de dados.");
+            }
+          );
+        })();
+        return () => unsubscribe();
+      }, []);
+
+      // Observa estado de login no Firebase Auth
+      useEffect(() => {
+        return onAuthStateChanged(auth, (user) => {
+          setFirebaseUser(user);
+        });
+      }, []);
+
+      const currentUser = useMemo(() => {
+        if (!firebaseUser) return null;
+        const emailLower = (firebaseUser.email || "").toLowerCase();
+        if (emailLower === MASTER_EMAIL.toLowerCase()) {
+          return {
+            id: "user-master-admin",
+            uid: firebaseUser.uid,
+            playerName: "Mestre de Étora",
+            email: firebaseUser.email,
+            role: "master",
+            status: "approved",
+            assignedCharacterIds: db.characters.map((c) => c.id)
+          };
+        }
+        const profile = (db.users || []).find((u) => u.uid === firebaseUser.uid || u.email.toLowerCase() === emailLower);
+        if (profile && profile.status === "approved") return profile;
+        return null;
+      }, [firebaseUser, db]);
+
+      const canUserEditCharacter = (user, characterId) => {
+        if (!user || user.status !== "approved") return false;
+        if (user.role === "master") return true;
+        return (user.assignedCharacterIds || []).includes(characterId);
+      };
+
+      const handlePersistDb = async (nextDb) => {
+        setDb(nextDb);
+        try {
+          await saveCloudDatabase(nextDb);
+        } catch (err) {
+          console.error("Erro ao gravar no Firestore:", err);
+          showToast("Erro ao salvar no Firebase: verifique se você está logado e as permissões do Firestore.");
+        }
+      };
+
+      const campaign = db.campaigns[0];
+      const pendingApprovalsCount = useMemo(() => {
+        const pUsers = (db.users || []).filter((u) => u.role === "player" && u.status === "pending").length;
+        const pEdits = (db.pendingEdits || []).filter((e) => e.status === "pending").length;
+        return pUsers + pEdits;
+      }, [db]);
+
+      const searchResults = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return null;
+        return {
+          sessions: db.sessions.filter((s) => [s.numberLabel, s.title, s.arc, s.summary, ...s.highlights].join(" ").toLowerCase().includes(q)),
+          characters: db.characters.filter((c) => [c.name, c.title, c.race, c.characterClass, c.description, ...c.inventory].join(" ").toLowerCase().includes(q)),
+          locations: db.locations.filter((l) => [l.name, l.region, l.summary, l.details].join(" ").toLowerCase().includes(q)),
+          factions: db.factions.filter((f) => [f.name, f.summary, f.details].join(" ").toLowerCase().includes(q))
+        };
+      }, [searchQuery, db]);
+
+      const handleNavigate = (route) => {
+        setActiveRoute(route);
+        setSearchQuery("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      const handleLogout = async () => {
+        await signOut(auth);
+        if (activeRoute.type === "master-panel") setActiveRoute({ type: "overview" });
+        showToast("Sessão encerrada.");
+      };
+
+      const renderMainView = () => {
+        if (searchResults) {
+          const total = searchResults.sessions.length + searchResults.characters.length + searchResults.locations.length + searchResults.factions.length;
+          return React.createElement(
+            "div",
+            { className: "space-y-6" },
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 flex items-center justify-between" },
+              React.createElement("h2", { className: "font-cinzel text-2xl font-bold text-[#F8B700]" }, total, ' resultado(s) para "', searchQuery, '"'),
+              React.createElement("button", { onClick: () => setSearchQuery(""), className: "px-3.5 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/40 text-xs font-semibold cursor-pointer" }, "Limpar")
+            ),
+            searchResults.sessions.length > 0 &&
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 md:grid-cols-2 gap-4" },
+                searchResults.sessions.map((s) =>
+                  React.createElement(
+                    "button",
+                    { key: s.id, onClick: () => handleNavigate({ type: "session", id: s.id }), className: "bnet-panel bnet-panel-hover rounded-xl p-4 text-left cursor-pointer" },
+                    React.createElement("div", { className: "text-xs font-bold text-[#F8B700]" }, s.numberLabel, " • ", s.date),
+                    React.createElement("div", { className: "font-cinzel text-base font-bold mt-1" }, s.title)
+                  )
+                )
+              ),
+            searchResults.characters.length > 0 &&
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 md:grid-cols-2 gap-4" },
+                searchResults.characters.map((c) =>
+                  React.createElement(
+                    "button",
+                    { key: c.id, onClick: () => handleNavigate({ type: "character", id: c.id }), className: "bnet-panel bnet-panel-hover rounded-xl p-4 text-left cursor-pointer" },
+                    React.createElement("div", { className: "font-cinzel text-base font-bold text-[#F8B700]" }, c.name),
+                    React.createElement("div", { className: "text-xs text-[#C79C6E]" }, c.race, " • ", c.characterClass)
+                  )
+                )
+              )
+          );
+        }
+
+        if (activeRoute.type === "master-panel" && currentUser?.role === "master") {
+          return React.createElement(MasterPanel, { db, onPersistDb: handlePersistDb, onNotify: showToast });
+        }
+
+        if (activeRoute.type === "session") {
+          const sorted = [...db.sessions].sort((a, b) => a.sessionNumber - b.sessionNumber);
+          const idx = sorted.findIndex((s) => s.id === activeRoute.id);
+          const session = sorted[idx];
+          if (!session) return null;
+          const prevSession = idx > 0 ? sorted[idx - 1] : null;
+          const nextSession = idx < sorted.length - 1 ? sorted[idx + 1] : null;
+
+          return React.createElement(
+            "article",
+            { className: "space-y-6" },
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 sm:p-8 border border-[#C79C6E]/50 space-y-4" },
+              React.createElement(
+                "div",
+                { className: "flex flex-wrap items-center gap-2.5" },
+                React.createElement("span", { className: "px-3 py-1 rounded-lg bg-[#F8B700] text-[#0B121C] font-bold text-xs uppercase" }, session.numberLabel),
+                React.createElement("span", { className: "px-3 py-1 rounded-lg bg-[#0B121C] border border-[#C79C6E]/40 text-[#C79C6E] text-xs font-semibold" }, session.date),
+                React.createElement("span", { className: `px-3 py-1 rounded-lg text-xs font-semibold border ${getAccentBadge(session.accent)}` }, session.dateBadge)
+              ),
+              React.createElement("h1", { className: "font-cinzel text-2xl sm:text-4xl font-extrabold text-[#F8B700]" }, session.title),
+              React.createElement("p", { className: "text-xs font-semibold uppercase tracking-widest text-[#C79C6E]" }, session.arc),
+              React.createElement("p", { className: "text-base text-[#E2E8F0] leading-relaxed pt-2 border-t border-[#C79C6E]/25" }, React.createElement(RichText, { text: session.summary, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate }))
+            ),
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-6 sm:p-8 space-y-5" },
+              React.createElement("h2", { className: "font-cinzel text-lg font-bold text-[#F8B700] border-b border-[#C79C6E]/25 pb-3" }, "Relato Completo dos Acontecimentos"),
+              React.createElement(
+                "ul",
+                { className: "space-y-3.5 text-sm sm:text-base leading-relaxed" },
+                session.highlights.map((item, i) =>
+                  React.createElement(
+                    "li",
+                    { key: i, className: "flex items-start gap-3" },
+                    React.createElement("span", { className: "w-2 h-2 rounded-full bg-[#F8B700] mt-2.5 shrink-0" }),
+                    React.createElement("span", null, React.createElement(RichText, { text: item, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate }))
+                  )
+                )
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 md:grid-cols-2 gap-5" },
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 border border-red-500/35 space-y-3" },
+                React.createElement("h3", { className: "font-cinzel text-base font-bold text-red-400" }, "Encontros & Combates"),
+                React.createElement(
+                  "ul",
+                  { className: "space-y-2 text-sm" },
+                  session.combats.map((c, i) => React.createElement("li", { key: i }, "⚔ ", React.createElement(RichText, { text: c, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate })))
+                )
+              ),
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 border border-sky-500/35 space-y-3" },
+                React.createElement("h3", { className: "font-cinzel text-base font-bold text-sky-400" }, "Itens, Marcas & Conquistas"),
+                React.createElement(
+                  "ul",
+                  { className: "space-y-2 text-sm" },
+                  session.lootAndEffects.map((l, i) => React.createElement("li", { key: i }, "✦ ", React.createElement(RichText, { text: l, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate })))
+                )
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "bnet-panel rounded-2xl p-5 border border-[#F8B700]/45 text-sm" },
+              React.createElement("strong", { className: "font-cinzel text-[#F8B700] uppercase mr-2" }, "Gancho:"),
+              React.createElement("span", { className: "italic" }, React.createElement(RichText, { text: session.hook, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate }))
+            ),
+            React.createElement(
+              "div",
+              { className: "flex items-center justify-between gap-4 pt-2" },
+              prevSession
+                ? React.createElement("button", { onClick: () => handleNavigate({ type: "session", id: prevSession.id }), className: "bnet-panel px-4 py-3 rounded-xl text-left text-xs font-bold text-[#F8B700] cursor-pointer" }, "← ", prevSession.numberLabel, ": ", prevSession.title)
+                : React.createElement("div", null),
+              nextSession && React.createElement("button", { onClick: () => handleNavigate({ type: "session", id: nextSession.id }), className: "bnet-panel px-4 py-3 rounded-xl text-right text-xs font-bold text-[#F8B700] cursor-pointer" }, nextSession.numberLabel, ": ", nextSession.title, " →")
+            )
+          );
+        }
+
+        if (activeRoute.type === "character") {
+          const character = db.characters.find((c) => c.id === activeRoute.id);
+          if (!character) return null;
+          const canEdit = canUserEditCharacter(currentUser, character.id);
+
+          return React.createElement(
+            "div",
+            { className: "flex flex-col xl:flex-row gap-6" },
+            React.createElement(
+              "div",
+              { className: "flex-1 space-y-6" },
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 sm:p-8 space-y-4" },
+                React.createElement(
+                  "div",
+                  { className: "flex items-start justify-between gap-4" },
+                  React.createElement(
+                    "div",
+                    null,
+                    React.createElement("span", { className: "text-xs font-bold uppercase tracking-widest text-[#C79C6E]" }, character.title),
+                    React.createElement("h1", { className: "font-cinzel text-3xl sm:text-4xl font-extrabold text-[#F8B700] mt-1" }, character.name)
+                  ),
+                  canEdit &&
+                    React.createElement(
+                      "button",
+                      { onClick: () => setEditingCharacter(character), className: "px-3.5 py-2 rounded-xl bg-[#F8B700] text-[#0B121C] font-bold text-xs cursor-pointer" },
+                      "Editar Ficha"
+                    )
+                ),
+                React.createElement("p", { className: "text-sm sm:text-base leading-relaxed" }, React.createElement(RichText, { text: character.description, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: character.id }))
+              ),
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+                React.createElement("h2", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "História & Feitos"),
+                React.createElement("p", { className: "text-sm leading-relaxed" }, React.createElement(RichText, { text: character.history, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: character.id }))
+              ),
+              React.createElement(
+                "div",
+                { className: "grid grid-cols-1 md:grid-cols-2 gap-5" },
+                React.createElement(
+                  "div",
+                  { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+                  React.createElement("h3", { className: "font-cinzel text-base font-bold text-[#F8B700]" }, "Inventário & Artefatos"),
+                  React.createElement(
+                    "ul",
+                    { className: "space-y-2 text-xs sm:text-sm" },
+                    character.inventory.map((item, i) => React.createElement("li", { key: i }, "✦ ", item))
+                  )
+                ),
+                React.createElement(
+                  "div",
+                  { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+                  React.createElement("h3", { className: "font-cinzel text-base font-bold text-[#F8B700]" }, "Objetivos & Pistas"),
+                  React.createElement(
+                    "ul",
+                    { className: "space-y-2 text-xs sm:text-sm" },
+                    character.goals.map((g, i) => React.createElement("li", { key: i }, "▸ ", React.createElement(RichText, { text: g, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: character.id })))
+                  )
+                )
+              )
+            ),
+            React.createElement(Infobox, { character, canEdit, onEditCharacter: () => setEditingCharacter(character) })
+          );
+        }
+
+        if (activeRoute.type === "location") {
+          const location = db.locations.find((l) => l.id === activeRoute.id);
+          if (!location) return null;
+          return React.createElement(
+            "div",
+            { className: "flex flex-col xl:flex-row gap-6" },
+            React.createElement(
+              "div",
+              { className: "flex-1 space-y-6" },
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 sm:p-8 space-y-4" },
+                React.createElement("span", { className: "text-xs font-bold uppercase tracking-widest text-[#C79C6E]" }, location.region),
+                React.createElement("h1", { className: "font-cinzel text-3xl sm:text-4xl font-extrabold text-[#F8B700]" }, location.name),
+                React.createElement("p", { className: "text-base leading-relaxed" }, React.createElement(RichText, { text: location.summary, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: location.id }))
+              ),
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+                React.createElement("h2", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Registros & Eventos"),
+                React.createElement("p", { className: "text-sm leading-relaxed" }, React.createElement(RichText, { text: location.details, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: location.id }))
+              )
+            ),
+            React.createElement(Infobox, { location })
+          );
+        }
+
+        if (activeRoute.type === "faction") {
+          const faction = db.factions.find((f) => f.id === activeRoute.id);
+          if (!faction) return null;
+          return React.createElement(
+            "div",
+            { className: "flex flex-col xl:flex-row gap-6" },
+            React.createElement(
+              "div",
+              { className: "flex-1 space-y-6" },
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 sm:p-8 space-y-4" },
+                React.createElement("span", { className: "text-xs font-bold uppercase tracking-widest text-[#C79C6E]" }, faction.alignmentOrType),
+                React.createElement("h1", { className: "font-cinzel text-3xl sm:text-4xl font-extrabold text-[#F8B700]" }, faction.name),
+                React.createElement("p", { className: "text-base leading-relaxed" }, React.createElement(RichText, { text: faction.summary, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: faction.id }))
+              ),
+              React.createElement(
+                "div",
+                { className: "bnet-panel rounded-2xl p-6 space-y-3" },
+                React.createElement("h2", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, "Atuação Política & Militar"),
+                React.createElement("p", { className: "text-sm leading-relaxed" }, React.createElement(RichText, { text: faction.details, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate, excludeId: faction.id }))
+              )
+            ),
+            React.createElement(Infobox, { faction })
+          );
+        }
+
+        const sortedSessions = [...db.sessions].sort((a, b) => a.sessionNumber - b.sessionNumber);
+        return React.createElement(
+          "div",
+          { className: "space-y-10" },
+          React.createElement(
+            "section",
+            { className: "relative overflow-hidden rounded-2xl bnet-panel border border-[#C79C6E]/60 p-6 sm:p-10" },
+            React.createElement(
+              "div",
+              { className: "relative max-w-3xl space-y-4" },
+              React.createElement("div", { className: "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B121C]/90 border border-[#C79C6E]/50 text-[#F8B700] text-xs font-bold uppercase tracking-widest" }, campaign.subtitle),
+              React.createElement("h1", { className: "font-cinzel text-3xl sm:text-5xl font-extrabold text-[#F8B700]" }, campaign.name),
+              React.createElement("p", { className: "text-sm sm:text-base leading-relaxed" }, React.createElement(RichText, { text: campaign.bannerSummary, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate })),
+              React.createElement(
+                "div",
+                { className: "flex flex-wrap items-center gap-3 pt-2 text-xs" },
+                React.createElement("span", { className: "px-3 py-1.5 rounded-lg bg-[#0B121C] border border-[#C79C6E]/40" }, "Sistema: ", React.createElement("strong", { className: "text-[#F8B700]" }, campaign.system)),
+                React.createElement("span", { className: "px-3 py-1.5 rounded-lg bg-[#0B121C] border border-[#C79C6E]/40" }, "Nível Atual: ", React.createElement("strong", { className: "text-[#F8B700]" }, campaign.currentLevel)),
+                React.createElement("span", { className: "px-3 py-1.5 rounded-lg bg-[#0B121C] border border-[#C79C6E]/40" }, "Frente Atual: ", React.createElement("strong", { className: "text-[#F8B700]" }, campaign.currentLocation))
+              )
+            )
+          ),
+          React.createElement(
+            "section",
+            { className: "space-y-4" },
+            React.createElement("h2", { className: "font-cinzel text-xl font-bold text-[#F8B700]" }, "Panorama Geopolítico de Étora"),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 md:grid-cols-3 gap-4" },
+              db.panorama.map((card) =>
+                React.createElement(
+                  "div",
+                  { key: card.id, className: "bnet-panel bnet-panel-hover rounded-xl p-5 space-y-2.5" },
+                  React.createElement("h3", { className: "font-cinzel text-base font-bold text-[#F8B700]" }, card.title),
+                  React.createElement("p", { className: "text-xs sm:text-sm text-[#E2E8F0]/90 leading-relaxed" }, React.createElement(RichText, { text: card.content, characters: db.characters, locations: db.locations, factions: db.factions, onNavigate: handleNavigate }))
+                )
+              )
+            )
+          ),
+          React.createElement(
+            "section",
+            { className: "space-y-4" },
+            React.createElement("h2", { className: "font-cinzel text-xl font-bold text-[#F8B700]" }, "Crônicas por Ordem Cronológica (", sortedSessions.length, " Sessões)"),
+            React.createElement(
+              "div",
+              { className: "space-y-4" },
+              sortedSessions.map((session) =>
+                React.createElement(
+                  "div",
+                  { key: session.id, onClick: () => handleNavigate({ type: "session", id: session.id }), className: "bnet-panel bnet-panel-hover rounded-xl p-5 cursor-pointer group" },
+                  React.createElement(
+                    "div",
+                    { className: "flex flex-wrap items-center justify-between gap-2 mb-2" },
+                    React.createElement(
+                      "div",
+                      { className: "flex flex-wrap items-center gap-2" },
+                      React.createElement("span", { className: "px-2.5 py-0.5 rounded bg-[#F8B700] text-[#0B121C] font-bold text-xs" }, session.numberLabel),
+                      React.createElement("span", { className: "text-xs font-semibold text-[#C79C6E]" }, session.date),
+                      React.createElement("span", { className: `px-2 py-0.5 rounded text-[11px] border ${getAccentBadge(session.accent)}` }, session.arc)
+                    ),
+                    React.createElement("span", { className: "text-xs font-bold text-[#F8B700]" }, "Abrir registro →")
+                  ),
+                  React.createElement("h3", { className: "font-cinzel text-lg sm:text-xl font-bold group-hover:text-[#F8B700]" }, session.title),
+                  React.createElement("p", { className: "text-xs sm:text-sm text-[#94A3B8] mt-1.5" }, session.summary)
+                )
+              )
+            )
+          ),
+          React.createElement(
+            "section",
+            { className: "space-y-4" },
+            React.createElement("h2", { className: "font-cinzel text-xl font-bold text-[#F8B700]" }, "Os Marcados (Grupo Principal)"),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" },
+              db.characters
+                .filter((c) => c.category === "pc")
+                .map((pc) =>
+                  React.createElement(
+                    "div",
+                    { key: pc.id, onClick: () => handleNavigate({ type: "character", id: pc.id }), className: "bnet-panel bnet-panel-hover rounded-xl p-5 cursor-pointer flex flex-col justify-between" },
+                    React.createElement(
+                      "div",
+                      null,
+                      React.createElement(
+                        "div",
+                        { className: "flex items-center justify-between gap-2 mb-1" },
+                        React.createElement("h3", { className: "font-cinzel text-lg font-bold text-[#F8B700]" }, pc.name),
+                        React.createElement("span", { className: "px-2 py-0.5 rounded bg-[#0B121C] border border-[#C79C6E]/40 text-[10px] font-bold text-[#C79C6E]" }, "Nível ", pc.level)
+                      ),
+                      React.createElement("div", { className: "text-xs text-[#C79C6E] mb-2" }, pc.race, " • ", pc.characterClass),
+                      React.createElement("p", { className: "text-xs text-[#E2E8F0]/85 line-clamp-3" }, pc.description)
+                    ),
+                    React.createElement(
+                      "div",
+                      { className: "mt-4 pt-2.5 border-t border-[#C79C6E]/20 flex items-center justify-between text-[11px] text-[#94A3B8]" },
+                      React.createElement("span", null, pc.currentLocation),
+                      React.createElement("span", { className: "text-[#F8B700] font-semibold" }, "Ver Ficha →")
+                    )
+                  )
+                )
+            )
+          )
+        );
+      };
+
+      return React.createElement(
+        "div",
+        { className: "min-h-screen bg-[#0B121C] text-[#E2E8F0] flex flex-col" },
+        React.createElement(
+          "header",
+          { className: "sticky top-0 z-40 h-16 bg-[#15171E]/95 backdrop-blur-md border-b border-[#C79C6E]/40 px-4 lg:px-6 flex items-center justify-between gap-4" },
+          React.createElement(
+            "div",
+            { className: "flex items-center gap-3" },
+            React.createElement(
+              "button",
+              { onClick: () => setMobileSidebarOpen(true), className: "lg:hidden p-2 rounded-lg bg-[#0B121C] border border-[#C79C6E]/40 text-[#F8B700] cursor-pointer" },
+              React.createElement(Icons.Menu, { className: "w-5 h-5" })
+            ),
+            React.createElement(
+              "button",
+              { onClick: () => handleNavigate({ type: "overview" }), className: "flex items-center gap-2.5 text-left cursor-pointer" },
+              React.createElement(
+                "div",
+                { className: "w-9 h-9 rounded-xl bg-[#0B121C] border border-[#F8B700]/60 flex items-center justify-center" },
+                React.createElement(Icons.Crown, { className: "w-5 h-5 text-[#F8B700]" })
+              ),
+              React.createElement(
+                "div",
+                null,
+                React.createElement("span", { className: "font-cinzel font-extrabold text-sm sm:text-base tracking-wider text-[#F8B700] block leading-none" }, "CRÔNICAS DOS MARCADOS"),
+                React.createElement(
+                  "span",
+                  { className: "text-[10px] uppercase tracking-widest text-[#94A3B8] flex items-center gap-1 mt-0.5" },
+                  "Wiki & Diário • ",
+                  dbSynced ? React.createElement("span", { className: "text-emerald-400 font-semibold" }, "Nuvem Sincronizada") : "Conectando..."
+                )
+              )
+            )
+          ),
+          React.createElement(
+            "div",
+            { className: "hidden md:flex items-center flex-1 max-w-md relative" },
+            React.createElement("input", {
+              type: "text",
+              value: searchQuery,
+              onChange: (e) => setSearchQuery(e.target.value),
+              placeholder: "Buscar sessões, personagens, locais...",
+              className: "w-full px-4 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/35 text-xs text-[#E2E8F0] placeholder-[#94A3B8]"
+            })
+          ),
+          React.createElement(
+            "div",
+            { className: "flex items-center gap-2" },
+            !currentUser
+              ? React.createElement(
+                  "button",
+                  { onClick: () => setAuthModalOpen(true), className: "px-3.5 py-2 rounded-xl bg-[#F8B700] hover:bg-amber-400 text-[#0B121C] font-bold text-xs cursor-pointer" },
+                  "Entrar / Cadastrar"
+                )
+              : React.createElement(
+                  React.Fragment,
+                  null,
+                  currentUser.role === "master" &&
+                    React.createElement(
+                      "button",
+                      {
+                        onClick: () => handleNavigate({ type: "master-panel" }),
+                        className: `px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                          activeRoute.type === "master-panel" ? "bg-[#F8B700] text-[#0B121C]" : "bg-[#0B121C] text-[#F8B700] border border-[#F8B700]/60"
+                        }`
+                      },
+                      "Painel do Mestre",
+                      pendingApprovalsCount > 0 && React.createElement("span", { className: "px-1.5 rounded-full text-[10px] bg-red-600 text-white" }, pendingApprovalsCount)
+                    ),
+                  currentUser.role === "player" &&
+                    currentUser.assignedCharacterIds?.length > 0 &&
+                    React.createElement(
+                      "button",
+                      {
+                        onClick: () => handleNavigate({ type: "character", id: currentUser.assignedCharacterIds[0] }),
+                        className: "px-3 py-2 rounded-xl bg-[#0B121C] border border-[#C79C6E]/50 text-[#F8B700] text-xs font-bold cursor-pointer"
+                      },
+                      "Minha Ficha"
+                    ),
+                  React.createElement(
+                    "button",
+                    { onClick: handleLogout, className: "px-3 py-2 rounded-xl bg-[#0B121C] hover:bg-red-950/60 text-xs text-[#94A3B8] hover:text-red-300 border border-[#C79C6E]/30 cursor-pointer" },
+                    "Sair"
+                  )
+                )
+          )
+        ),
+        toastMessage &&
+          React.createElement(
+            "div",
+            { className: "fixed bottom-5 right-5 z-50 max-w-md bnet-panel border border-[#F8B700] px-4 py-3 rounded-xl shadow-2xl text-xs flex items-center justify-between gap-3" },
+            React.createElement("span", null, toastMessage),
+            React.createElement("button", { onClick: () => setToastMessage(null), className: "text-[#F8B700] font-bold cursor-pointer" }, "OK")
+          ),
+        React.createElement(
+          "div",
+          { className: "flex-1 flex" },
+          React.createElement(Sidebar, {
+            campaigns: db.campaigns,
+            sessions: db.sessions,
+            characters: db.characters,
+            locations: db.locations,
+            factions: db.factions,
+            activeRoute,
+            onNavigate: handleNavigate,
+            mobileOpen: mobileSidebarOpen,
+            onCloseMobile: () => setMobileSidebarOpen(false)
+          }),
+          React.createElement("main", { className: "flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto" }, renderMainView())
+        ),
+        React.createElement(AuthModal, {
+          isOpen: authModalOpen,
+          onClose: () => setAuthModalOpen(false),
+          db,
+          onPersistDb: handlePersistDb,
+          onLoginToast: showToast
+        }),
+        editingCharacter &&
+          currentUser &&
+          React.createElement(CharacterEditorModal, {
+            character: editingCharacter,
+            currentUser,
+            db,
+            onClose: () => setEditingCharacter(null),
+            onPersistDb: handlePersistDb,
+            onToast: showToast
+          })
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
